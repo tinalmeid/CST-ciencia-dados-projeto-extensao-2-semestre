@@ -111,3 +111,35 @@ class TestPesquisaDomain(unittest.TestCase):
             is_teste=True
         )
         self.assertTrue(pesquisa.is_teste)
+
+    def test_erro_frequencia_ou_melhoria_vazias(self):
+        'Caminho Error: campos obrigatórios (frequência ou melhoria) vazios.'
+        pesquisa = Pesquisa(
+            nome_evento="Futebol de Rua",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="",  # Melhoria vazia
+            frequencia="",  # Frequência vazia
+            nota_nps=7
+        )
+        with self.assertRaises(ValueError) as context:
+            pesquisa.validar()
+        self.assertIn("Campos obrigatórios (Frequência ou Melhoria Sugerida) estão vazios.", str(
+            context.exception))
+
+    def test_erro_nps_nao_inteiro(self):
+        'Caminho Error: nota NPS não é um número inteiro.'
+        pesquisa = Pesquisa(
+            nome_evento="Futebol de Rua",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=7.5  # Nota NPS não é inteiro
+        )
+        with self.assertRaises(ValueError) as context:
+            pesquisa.validar()
+        self.assertIn("A nota NPS deve ser um número inteiro.",
+                      str(context.exception))
