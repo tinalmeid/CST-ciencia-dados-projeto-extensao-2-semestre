@@ -1,4 +1,4 @@
-# 🏟️ Sistema de Gestão para ONG - Esporte e Vida
+# 🏟️ Sistema de Gestão para ONG IBIS - Esporte é Vida
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=tinalmeid_CST-ciencia-dados-projeto-extensao-2-semestre&metric=alert_status)](https://sonarcloud.io/dashboard?id=tinalmeid_CST-ciencia-dados-projeto-extensao-2-semestre)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=tinalmeid_CST-ciencia-dados-projeto-extensao-2-semestre&metric=coverage)](https://sonarcloud.io/dashboard?id=tinalmeid_CST-ciencia-dados-projeto-extensao-2-semestre)
