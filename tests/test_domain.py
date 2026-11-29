@@ -1,5 +1,5 @@
 import unittest
-from src.domain.entities import Pesquisa
+from src.domain.entities import Pesquisa, Orcamento
 
 
 class TestPesquisaDomain(unittest.TestCase):
@@ -143,3 +143,78 @@ class TestPesquisaDomain(unittest.TestCase):
             pesquisa.validar()
         self.assertIn("A nota NPS deve ser um número inteiro.",
                       str(context.exception))
+
+
+class TestOrcamentoDomain(unittest.TestCase):
+    'Extensão II: regras de negócio do Orçamento.'
+
+    def _orcamento_valido(self, **mudancas):
+        'Cria um orçamento válido; os parâmetros trocam só o que o teste quer quebrar.'
+        dados = dict(
+            fornecedor="Curiango Lanches",
+            item="Pastel (unidade)",
+            preco_unitario=7.50,
+            frete=15.00,
+            prazo_entrega_dias=1,
+            quantidade_minima=15,
+            aceita_retirada=True
+        )
+        dados.update(mudancas)
+        return Orcamento(**dados)
+
+    def test_orcamento_valido(self):
+        'Caminho feliz: orçamento completo não levanta erro.'
+        try:
+            self._orcamento_valido().validar()
+        except ValueError as e:
+            self.fail(f"Validação falhou inesperadamente: {e}")
+
+    def test_valores_padrao(self):
+        'Sem informar, não há quantidade mínima e a retirada é aceita.'
+        orcamento = Orcamento(fornecedor="Artes Papelaria", item="Pincel (pacote 4 un.)",
+                              preco_unitario=15.90, frete=0, prazo_entrega_dias=0)
+        orcamento.validar()
+        self.assertEqual(orcamento.quantidade_minima, 0)
+        self.assertTrue(orcamento.aceita_retirada)
+
+    def test_erro_fornecedor_vazio(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(fornecedor="").validar()
+        self.assertIn("fornecedor é obrigatório", str(context.exception))
+
+    def test_erro_item_vazio(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(item="").validar()
+        self.assertIn("item é obrigatório", str(context.exception))
+
+    def test_erro_preco_zero(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(preco_unitario=0).validar()
+        self.assertIn("preço unitário deve ser maior que zero",
+                      str(context.exception))
+
+    def test_erro_preco_texto(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(preco_unitario="7,50").validar()
+        self.assertIn("preço unitário deve ser maior que zero",
+                      str(context.exception))
+
+    def test_erro_frete_negativo(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(frete=-1).validar()
+        self.assertIn("frete deve ser zero ou maior", str(context.exception))
+
+    def test_erro_prazo_negativo(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(prazo_entrega_dias=-1).validar()
+        self.assertIn("prazo de entrega", str(context.exception))
+
+    def test_erro_quantidade_minima_negativa(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(quantidade_minima=-1).validar()
+        self.assertIn("quantidade mínima", str(context.exception))
+
+    def test_erro_aceita_retirada_invalido(self):
+        with self.assertRaises(ValueError) as context:
+            self._orcamento_valido(aceita_retirada="Sim").validar()
+        self.assertIn("Aceita retirada", str(context.exception))
