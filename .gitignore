@@ -29,3 +29,6 @@ htmlcov/
 
 # Sonar
 .scannerwork/
+
+# DataFrame
+dados/**

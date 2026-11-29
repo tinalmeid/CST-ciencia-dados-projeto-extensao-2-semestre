@@ -180,3 +180,35 @@ class TestPesquisaRepository(unittest.TestCase):
                          1)                     # só o real
         self.assertEqual(len(self.repo.buscar_todos(
             incluir_testes=True)), 2)  # os dois
+
+    def _pesquisa(self, **mudancas):
+        'Cria uma pesquisa válida; os parâmetros trocam só o necessário.'
+        dados = dict(
+            nome_evento="Evento A",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=9
+        )
+        dados.update(mudancas)
+        return Pesquisa(**dados)
+
+    def test_buscar_todos_filtra_por_evento(self):
+        'Extensão II: com nome_evento, a busca traz só aquele evento.'
+        self.repo.salvar(self._pesquisa(nome_evento="Evento A"))
+        self.repo.salvar(self._pesquisa(nome_evento="Evento B"))
+        self.repo.salvar(self._pesquisa(nome_evento="Evento B"))
+
+        self.assertEqual(len(self.repo.buscar_todos(nome_evento="Evento B")), 2)
+        self.assertEqual(len(self.repo.buscar_todos()), 3)  # sem filtro, traz todos
+
+    def test_listar_eventos_em_ordem_e_sem_testes(self):
+        'Extensão II: eventos em ordem de data; eventos de teste ficam de fora.'
+        self.repo.salvar(self._pesquisa(nome_evento="Páscoa", data_registro="2026-04-04"))
+        self.repo.salvar(self._pesquisa(nome_evento="Férias", data_registro="2026-01-17"))
+        self.repo.salvar(self._pesquisa(nome_evento="Evento Fake", is_teste=True))
+
+        self.assertEqual(self.repo.listar_eventos(), ["Férias", "Páscoa"])
+        self.assertIn("Evento Fake", self.repo.listar_eventos(incluir_testes=True))

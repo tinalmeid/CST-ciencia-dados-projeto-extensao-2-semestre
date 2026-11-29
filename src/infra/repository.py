@@ -1,6 +1,6 @@
 import sqlite3
 import pandas as pd
-from typing import List, Dict, Any
+from typing import List, Optional
 from src.domain.entities import Pesquisa
 
 
@@ -81,26 +81,34 @@ class PesquisaRepository:
         conn.commit()
         conn.close()
 
-    def buscar_todos(self, incluir_testes: bool = False) -> pd.DataFrame:
+    def buscar_todos(self, incluir_testes: bool = False, nome_evento: Optional[str] = None) -> pd.DataFrame:
         '''Busca as pesquisas no BD e retorna um DataFrame do Pandas.
-        Extensão II: por padrão, os dados de teste (botão [DEV]) ficam de fora.'''
-        sql = "SELECT * FROM pesquisas"
+        Extensão II: por padrão, os dados de teste ficam de fora.
+        Se nome_evento for informado, traz só as pesquisas daquele evento.'''
+        sql = "SELECT * FROM pesquisas WHERE 1 = 1"
+        parametros = []
         if not incluir_testes:
-            sql += " WHERE is_teste = 0"
+            sql += " AND is_teste = 0"
+        if nome_evento:
+            sql += " AND nome_evento = ?"
+            parametros.append(nome_evento)
 
         conn = self._get_connection()
-        df = pd.read_sql_query(sql, conn)
+        df = pd.read_sql_query(sql, conn, params=parametros)
         conn.close()
         return df
 
-    def listar_eventos(self) -> pd.DataFrame:
-        'Lista os nomes dos eventos únicos presentes no banco de dados.'
+    def listar_eventos(self, incluir_testes: bool = False) -> List[str]:
+        '''Lista os nomes dos eventos, do mais antigo para o mais recente.
+        Extensão II: por padrão, eventos com dados de teste ficam de fora.'''
+        sql = "SELECT nome_evento FROM pesquisas WHERE nome_evento IS NOT NULL"
+        if not incluir_testes:
+            sql += " AND is_teste = 0"
+        sql += " GROUP BY nome_evento ORDER BY MIN(data_registro)"
+
         conn = self._get_connection()
         cursor = conn.cursor()
-
-        cursor.execute(""
-                       "   SELECT DISTINCT nome_evento FROM pesquisas WHERE nome_evento IS NOT NULL")
-        eventos = [row[0] for row in cursor.fetchall()]
-
+        cursor.execute(sql)
+        eventos = [linha[0] for linha in cursor.fetchall()]
         conn.close()
         return eventos
