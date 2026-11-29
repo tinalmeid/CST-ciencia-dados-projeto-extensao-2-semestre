@@ -1,10 +1,13 @@
+'''Interface gráfica do Sistema de Gestão da ONG IBIS - Esporte é Vida.'''
+import random
 import tkinter as tk
 from tkinter import messagebox, ttk
+
 import matplotlib.pyplot as plt
-import random
+
 from src.domain.entities import Pesquisa
-from src.ui.orcamentos_window import JanelaOrcamentos
 from src.ui.comparador_window import JanelaComparador
+from src.ui.orcamentos_window import JanelaOrcamentos
 
 # Extensão II: opção da caixa de eventos que mostra todos juntos
 TODOS_EVENTOS = "Todos os eventos"
@@ -16,21 +19,33 @@ TONS_VERDE = ["#0D3B12", "#2E7D32", "#66BB6A", "#B9E0BB"]
 TONS_CINZA = ["#616161", "#9E9E9E", "#D0D0D0"]
 CORES_ESCURAS = {"#0D3B12", "#2E7D32", "#616161"}  # recebem texto branco
 
-ORDEM_FAIXA = ["Até 12 anos", "13 a 17 anos", "18 a 25 anos", "Acima de 25 anos"]
+ORDEM_FAIXA = ["Até 12 anos", "13 a 17 anos",
+               "18 a 25 anos", "Acima de 25 anos"]
 ORDEM_FREQUENCIA = ["Venho em todos", "Venho às vezes", "Primeira vez"]
 RESPOSTA_POSITIVA = "Nada, está tudo ótimo"
 
 
 class SistemaONGApp:
+    'Janela principal: menu, pesquisa NPS, dashboard e acesso às compras.'
+
     def __init__(self, root, repository, modo_dev=False, repositorio_orcamentos=None):
         self.repo = repository
         self.repositorio_orcamentos = repositorio_orcamentos
         self.modo_dev = modo_dev
         self.root = root
         self.root.title("Sistema de Gestão - ONG IBIS - Esporte é Vida")
-        self.root.geometry("420x480")
+        self.root.geometry("420x500")
 
-        'Inicializa os componentes da interface gráfica.'
+        # Campos do formulário da pesquisa: criados de verdade ao abrir a janela da pesquisa
+        self.janela_pesquisa = None
+        self.entry_evento = None
+        self.combo_faixa = None
+        self.combo_bairro = None
+        self.combo_atividade = None
+        self.entry_melhoria = None
+        self.combo_frequencia = None
+        self.entry_nps = None
+
         self._montar_menu()
 
     # =========================================================
@@ -45,13 +60,15 @@ class SistemaONGApp:
 
         tk.Label(self.root, text="ONG IBIS - Esporte é Vida", fg=cor_titulo,
                  font=("Calibri", 16, "bold")).pack(pady=(20, 0))
-        tk.Label(self.root, text="Sistema de Gestão", fg=cor_titulo).pack(pady=(0, 15))
+        tk.Label(self.root, text="Sistema de Gestão",
+                 fg=cor_titulo).pack(pady=(0, 15))
 
         # --- Pesquisa NPS: coletar e visualizar ---
         # Os elementos de cada seção ficam num quadro e ocupam a mesma largura (fill="x")
         secao_nps = tk.Frame(self.root)
         secao_nps.pack()
-        tk.Label(secao_nps, text="Pesquisa NPS", fg=cor_titulo, font=("Calibri", 11, "bold")).pack(pady=(0, 6))
+        tk.Label(secao_nps, text="Pesquisa NPS", fg=cor_titulo,
+                 font=("Calibri", 11, "bold")).pack(pady=(0, 6))
         tk.Button(secao_nps, text="PESQUISA NPS", command=self.abrir_pesquisa, bg=cor_acao, fg="white",
                   font=fonte_botao, width=30).pack(fill="x", pady=4)
 
@@ -71,7 +88,8 @@ class SistemaONGApp:
         # --- Compras: registrar orçamentos e comparar ---
         secao_compras = tk.Frame(self.root)
         secao_compras.pack()
-        tk.Label(secao_compras, text="Compras", fg=cor_titulo, font=("Calibri", 11, "bold")).pack(pady=(0, 6))
+        tk.Label(secao_compras, text="Compras", fg=cor_titulo,
+                 font=("Calibri", 11, "bold")).pack(pady=(0, 6))
         tk.Button(secao_compras, text="ORÇAMENTOS", command=self.abrir_orcamentos, bg=cor_acao, fg="white",
                   font=fonte_botao, width=30).pack(fill="x", pady=4)
         tk.Button(secao_compras, text="COMPARADOR DE COMPRAS", command=self.abrir_comparador,
@@ -105,69 +123,73 @@ class SistemaONGApp:
     # =========================================================
     def abrir_pesquisa(self):
         'Abre o formulário da pesquisa NPS em uma janela própria.'
+        cor_titulo = "#1B5E20"
+        cor_acao = "#2E7D32"
+        fonte_rotulo = ("Calibri", 10, "bold")
+
         janela = tk.Toplevel(self.root)
         janela.title("Pesquisa NPS - ONG IBIS - Esporte é Vida")
         janela.geometry("600x480")
         self.janela_pesquisa = janela
 
-        'Título'
-        tk.Label(janela, text="Pesquisa NPS - ONG IBIS - Esporte é Vida",
+        # Título
+        tk.Label(janela, text="Pesquisa NPS - ONG IBIS - Esporte é Vida", fg=cor_titulo,
                  font=("Calibri", 16, "bold")).pack(pady=15)
 
         frame = tk.Frame(janela)
         frame.pack(pady=5, padx=10)
 
-        # --- Campos do formulário ---
-        '1. Nome do Evento'
-        tk.Label(frame, text="Nome do Evento Atual: ", font=(
-            "Calibri", 10, "bold")).grid(row=0, column=0, sticky="e", pady=5)
+        # 1. Nome do Evento
+        tk.Label(frame, text="Nome do Evento Atual: ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=0, column=0, sticky="e", pady=5)
         self.entry_evento = tk.Entry(frame, width=33)
         self.entry_evento.grid(row=0, column=1, pady=5)
 
-        '2. Faixa Etária'
-        tk.Label(frame, text="Faixa Etária: ", font=("Calibri", 10, "bold")).grid(
-            row=1, column=0, sticky="e", pady=5)
+        # 2. Faixa Etária
+        tk.Label(frame, text="Faixa Etária: ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=1, column=0, sticky="e", pady=5)
         self.combo_faixa = ttk.Combobox(frame, values=[
             "Até 12 anos", "13 a 17 anos", "18 a 25 anos", "Acima de 25 anos"], state="readonly", width=30)
         self.combo_faixa.grid(row=1, column=1, pady=5)
 
-        '3. Mora no Bairro'
-        tk.Label(frame, text="Mora no Bairro?", font=("Calibri", 10, "bold")).grid(
-            row=2, column=0, sticky="e", pady=5)
+        # 3. Mora no Bairro
+        tk.Label(frame, text="Mora no Bairro? ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=2, column=0, sticky="e", pady=5)
         self.combo_bairro = ttk.Combobox(
             frame, values=["Sim", "Não"], state="readonly", width=30)
         self.combo_bairro.grid(row=2, column=1, pady=5)
 
-        '4. Atividade Favorita'
-        tk.Label(frame, text="Atividade Favorita: ", font=(
-            "Calibri", 10, "bold")).grid(row=3, column=0, sticky="e", pady=5)
+        # 4. Atividade Favorita
+        tk.Label(frame, text="Atividade Favorita: ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=3, column=0, sticky="e", pady=5)
         self.combo_atividade = ttk.Combobox(frame, values=[
             "Futebol / Futsal", "Dança", "Brincadeiras", "Pintura de Rosto"], state="readonly", width=30)
         self.combo_atividade.grid(row=3, column=1, pady=5)
 
-        '5. Melhoria Sugerida'
-        tk.Label(frame, text="Melhoria Sugerida: ", font=(
-            "Calibri", 10, "bold")).grid(row=4, column=0, sticky="e", pady=5)
+        # 5. Melhoria Sugerida
+        tk.Label(frame, text="Melhoria Sugerida: ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=4, column=0, sticky="e", pady=5)
         self.entry_melhoria = ttk.Combobox(frame, values=[
-            "Organização / Horários", "Bebedouro / Lanches", "Materiais", "Nada, está tudo ótimo"], state="readonly", width=30)
+            "Organização / Horários", "Bebedouro / Lanches", "Materiais", "Nada, está tudo ótimo"],
+            state="readonly", width=30)
         self.entry_melhoria.grid(row=4, column=1, pady=5)
 
-        '6. Frequência'
-        tk.Label(frame, text="Frequência de Participação: ", font=(
-            "Calibri", 10, "bold")).grid(row=5, column=0, sticky="e", pady=5)
+        # 6. Frequência
+        tk.Label(frame, text="Frequência de Participação: ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=5, column=0, sticky="e", pady=5)
         self.combo_frequencia = ttk.Combobox(frame, values=[
             "Primeira vez", "Venho às vezes", "Venho em todos"], state="readonly", width=30)
         self.combo_frequencia.grid(row=5, column=1, pady=5)
 
-        '7. Nota NPS'
-        tk.Label(frame, text="Nota NPS (0 a 10): ", font=(
-            "Calibri", 10, "bold")).grid(row=6, column=0, sticky="e", pady=5)
+        # 7. Nota NPS
+        tk.Label(frame, text="Nota NPS (0 a 10): ", fg=cor_titulo,
+                 font=fonte_rotulo).grid(row=6, column=0, sticky="e", pady=5)
         self.entry_nps = tk.Entry(frame, width=33)
         self.entry_nps.grid(row=6, column=1, pady=5)
 
-        # --- Botão ---
-        tk.Button(janela, text="Salvar Pesquisa", command=self.salvar_click, bg="#4CAF50", fg="white",
-                  font=("Calibri", 10, "bold"), width=25).pack(pady=15)
+        # Botão
+        tk.Button(janela, text="Salvar Pesquisa", command=self.salvar_click, bg=cor_acao, fg="white",
+                  font=fonte_rotulo, width=25).pack(pady=15)
 
     def limpar_campos(self):
         'Limpa os campos do formulário (o nome do evento continua, para a próxima resposta).'
@@ -181,13 +203,14 @@ class SistemaONGApp:
     def salvar_click(self):
         'Evento do botão Salvar Pesquisa.'
         try:
-            'Trata  o valor do campo NPS para garantir que seja um inteiro.'
+            # Trata o valor do campo NPS para garantir que seja um inteiro
             try:
                 val_nps = int(self.entry_nps.get())
-            except ValueError:
-                raise ValueError("A nota NPS deve ser um número inteiro.")
+            except ValueError as exc:
+                raise ValueError(
+                    "A nota NPS deve ser um número inteiro.") from exc
 
-            'Trata o valor do campo Mora no Bairro para booleano.'
+            # Trata o valor do campo Mora no Bairro para booleano
             text_bairro = self.combo_bairro.get()
             if text_bairro == "Sim":
                 bool_bairro = True
@@ -197,7 +220,7 @@ class SistemaONGApp:
                 raise ValueError(
                     "O campo 'Mora no Bairro' deve ser respondido com Sim ou Não.")
 
-            'Cria a entidade Pesquisa com os dados do formulário.'
+            # Cria a entidade Pesquisa com os dados do formulário
             nova_pesquisa = Pesquisa(
                 nome_evento=self.entry_evento.get(),
                 faixa_etaria=self.combo_faixa.get(),
@@ -207,14 +230,14 @@ class SistemaONGApp:
                 frequencia=self.combo_frequencia.get(),
                 nota_nps=val_nps
             )
-            'Persistência'
+            # Persistência
             self.repo.salvar(nova_pesquisa)
             messagebox.showinfo(
                 "Sucesso", "Pesquisa salva com sucesso!", parent=self.janela_pesquisa)
             self.limpar_campos()
 
         except ValueError as e:
-            'Exibe mensagem de erro para o usuário.'
+            # Exibe mensagem de erro para o usuário
             messagebox.showerror(
                 "Erro", f"Ocorreu um erro ao salvar a pesquisa: {str(e)}", parent=self.janela_pesquisa)
 
@@ -223,6 +246,7 @@ class SistemaONGApp:
     # =========================================================
     def ver_dashboard_click(self):
         # Extensão II: filtra pelo evento escolhido na tela inicial
+        'Abre o dashboard da pesquisa NPS do evento escolhido.'
         evento = self.combo_evento_dashboard.get()
         filtro_evento = None if evento == TODOS_EVENTOS else evento
 
@@ -241,23 +265,30 @@ class SistemaONGApp:
         # --- SUPERIOR: pizzas ---
 
         # Gráfico 1: Faixa Etária, da criança ao adulto (verde escuro -> claro)
-        faixas = df['faixa_etaria'].value_counts().reindex(ORDEM_FAIXA).dropna()
-        self._pizza(plt.subplot(2, 3, 1), faixas, TONS_VERDE, '1. Perfil Etário')
+        faixas = df['faixa_etaria'].value_counts().reindex(
+            ORDEM_FAIXA).dropna()
+        self._pizza(plt.subplot(2, 3, 1), faixas,
+                    TONS_VERDE, '1. Perfil Etário')
 
         # Gráfico 2: Origem do Público
-        origem = df['mora_no_bairro'].map({1: 'Mora no Bairro', 0: 'Não Mora no Bairro'}).value_counts()
-        origem = origem.reindex(['Mora no Bairro', 'Não Mora no Bairro']).dropna()
-        self._pizza(plt.subplot(2, 3, 2), origem, [TONS_VERDE[1], TONS_VERDE[3]], '2. Origem do Público')
+        origem = df['mora_no_bairro'].map(
+            {1: 'Mora no Bairro', 0: 'Não Mora no Bairro'}).value_counts()
+        origem = origem.reindex(
+            ['Mora no Bairro', 'Não Mora no Bairro']).dropna()
+        self._pizza(plt.subplot(2, 3, 2), origem, [
+                    TONS_VERDE[1], TONS_VERDE[3]], '2. Origem do Público')
 
         # Gráfico 3: O que melhorar? "Nada, está tudo ótimo" em verde; pedidos de melhoria em cinza
         melhorias = df['melhoria_sugerida'].value_counts()
         pedidos = melhorias.drop(RESPOSTA_POSITIVA, errors='ignore')
         if RESPOSTA_POSITIVA in melhorias:
-            melhorias = melhorias.reindex([RESPOSTA_POSITIVA] + list(pedidos.index))
+            melhorias = melhorias.reindex(
+                [RESPOSTA_POSITIVA] + list(pedidos.index))
             cores = [TONS_VERDE[1]] + TONS_CINZA[:len(pedidos)]
         else:
             cores = TONS_CINZA[:len(pedidos)]
-        self._pizza(plt.subplot(2, 3, 3), melhorias, cores, '3. O que melhorar?')
+        self._pizza(plt.subplot(2, 3, 3), melhorias,
+                    cores, '3. O que melhorar?')
 
         # --- INFERIOR: barras ---
 
@@ -267,7 +298,8 @@ class SistemaONGApp:
                      '4. Atividades Favoritas', rotacao=45)
 
         # Gráfico 5: Fidelidade, de quem vem sempre (escuro) para a primeira vez (claro)
-        frequencia = df['frequencia'].value_counts().reindex(ORDEM_FREQUENCIA).dropna()
+        frequencia = df['frequencia'].value_counts().reindex(
+            ORDEM_FREQUENCIA).dropna()
         self._barras(plt.subplot(2, 3, 5), frequencia, [TONS_VERDE[0], TONS_VERDE[1], TONS_VERDE[2]],
                      '5. Fidelidade do Público', rotacao=45)
 
@@ -275,7 +307,8 @@ class SistemaONGApp:
         notas = df['nota_nps'].value_counts().sort_index()
         cores_nps = [self._cor_nota(int(nota)) for nota in notas.index]
         eixo_nps = plt.subplot(2, 3, 6)
-        self._barras(eixo_nps, notas, cores_nps, '6. Distribuição NPS (Satisfação)', rotacao=0)
+        self._barras(eixo_nps, notas, cores_nps,
+                     '6. Distribuição NPS (Satisfação)', rotacao=0)
         eixo_nps.set_xlabel('Nota (0-10)')
 
         plt.show()
@@ -312,10 +345,10 @@ class SistemaONGApp:
         for rotulo, cor in zip(rotulos, cores):
             rotulo.set_color("white" if cor in CORES_ESCURAS else "#1B1B1B")
 
-
     # =========================================================
     # Desenvolvimento (só aparece com --dev)
     # =========================================================
+
     def gerar_dados_fake(self):
         'Gera dados fake para testes (marcados como teste).'
         evento_txt = "Evento Teste Automático"

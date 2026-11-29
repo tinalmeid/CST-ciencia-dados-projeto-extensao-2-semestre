@@ -1,3 +1,5 @@
+
+'''Extensão II: janela de cadastro e consulta dos orçamentos de fornecedores.'''
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -8,16 +10,18 @@ def converter_numero(texto, nome_campo):
     'Converte o texto digitado em número; aceita vírgula ou ponto (7,50 ou 7.50).'
     try:
         return float(texto.strip().replace(",", "."))
-    except ValueError:
-        raise ValueError(f"O campo '{nome_campo}' deve ser um número.")
+    except ValueError as exc:
+        raise ValueError(
+            f"O campo '{nome_campo}' deve ser um número.") from exc
 
 
 def converter_inteiro(texto, nome_campo):
     'Converte o texto digitado em número inteiro.'
     try:
         return int(texto.strip())
-    except ValueError:
-        raise ValueError(f"O campo '{nome_campo}' deve ser um número inteiro.")
+    except ValueError as exc:
+        raise ValueError(
+            f"O campo '{nome_campo}' deve ser um número inteiro.") from exc
 
 
 def formatar_reais(valor):

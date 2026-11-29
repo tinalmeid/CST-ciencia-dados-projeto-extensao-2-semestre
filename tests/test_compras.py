@@ -1,3 +1,4 @@
+'''Testes das regras de compra: previsão, comparação, farol, plano e mapa de preços.'''
 import unittest
 
 from src.domain.compras import (FAROL_LARANJA, FAROL_VERDE, FAROL_VERMELHO, comparar_orcamentos,
@@ -27,11 +28,13 @@ class TestPrevisao(unittest.TestCase):
             "Colete esportivo (unidade)", 110), 14)
 
     def test_erro_item_sem_referencia(self):
+        'Se o item não tem consumo de referência, lança um erro.'
         with self.assertRaises(ValueError) as context:
             prever_quantidade("Sanduíche natural (unidade)", 55)
         self.assertIn("Não há consumo de referência", str(context.exception))
 
     def test_erro_publico_invalido(self):
+        'Se o público for inválido, lança um erro.'
         with self.assertRaises(ValueError) as context:
             prever_quantidade("Pastel (unidade)", 0)
         self.assertIn("público esperado", str(context.exception))
@@ -107,12 +110,14 @@ class TestComparador(unittest.TestCase):
             [], quantidade=40, dias_ate_evento=14), [])
 
     def test_erro_quantidade_invalida(self):
+        'Se a quantidade for inválida, lança um erro.'
         with self.assertRaises(ValueError) as context:
             comparar_orcamentos(
                 self.orcamentos, quantidade=0, dias_ate_evento=14)
         self.assertIn("quantidade", str(context.exception))
 
     def test_erro_dias_invalidos(self):
+        'Se os dias até o evento forem inválidos, lança um erro.'
         with self.assertRaises(ValueError) as context:
             comparar_orcamentos(
                 self.orcamentos, quantidade=40, dias_ate_evento=-1)
@@ -155,6 +160,7 @@ class TestPlanoCompras(unittest.TestCase):
         self.assertEqual(sum(r.custo_total for r in plano), 520.00)
 
     def test_plano_sem_orcamentos_fica_vazio(self):
+        'Sem orçamentos cadastrados, o plano fica vazio.'
         self.assertEqual(montar_plano_compras(
             {}, publico_esperado=55, dias_ate_evento=14), [])
 
@@ -230,6 +236,7 @@ class TestMapaDeCalor(unittest.TestCase):
         self.assertEqual(mapa["Pastel (unidade)"]["Estação do Pão"], 0.1429)
 
     def test_itens_sem_orcamento_ficam_de_fora(self):
+        'Bolo não tem orçamento, então não aparece no mapa.'
         mapa = percentual_acima_do_melhor(self.comparacoes)
         self.assertNotIn("Bolo (fatia)", mapa)
 

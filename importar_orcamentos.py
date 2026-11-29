@@ -1,3 +1,5 @@
+'''Importa os orçamentos do CSV para o repositório de orçamentos.'''
+
 import csv
 import sys
 

@@ -26,8 +26,9 @@ def calcular_dias_ate(texto_data):
     'Converte "13/12/2026" em quantos dias faltam a partir de hoje.'
     try:
         data_evento = datetime.strptime(texto_data.strip(), "%d/%m/%Y").date()
-    except ValueError:
-        raise ValueError("A data do evento deve estar no formato dd/mm/aaaa.")
+    except ValueError as exc:
+        raise ValueError(
+            "A data do evento deve estar no formato dd/mm/aaaa.") from exc
 
     dias = (data_evento - date.today()).days
     if dias < 0:

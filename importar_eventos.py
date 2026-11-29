@@ -1,3 +1,5 @@
+'''Importa os eventos do CSV para o repositório de pesquisas.'''
+
 import sys
 
 from src.infra.importador import importar_pesquisas_csv
