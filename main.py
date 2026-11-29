@@ -5,6 +5,7 @@ import sys
 # Importando as camadas
 from src.infra.repository import PesquisaRepository
 from src.ui.app import SistemaONGApp
+from src.infra.orcamento_repository import OrcamentoRepository
 
 if __name__ == "__main__":
     print("--------------------------------------------------")
@@ -37,7 +38,7 @@ if __name__ == "__main__":
         root = tk.Tk()
         # Extensão II: "python main.py --dev" mostra os botões de teste
         modo_dev = "--dev" in sys.argv
-        app = SistemaONGApp(root, repo, modo_dev)
+        app = SistemaONGApp(root, repo, modo_dev, OrcamentoRepository())
 
         # Mantém a janela aberta
         root.mainloop()
