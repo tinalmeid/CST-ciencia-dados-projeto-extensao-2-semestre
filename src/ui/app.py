@@ -3,14 +3,16 @@ from tkinter import messagebox, ttk
 import matplotlib.pyplot as plt
 import random
 from src.domain.entities import Pesquisa
+from src.ui.orcamentos_window import JanelaOrcamentos
 
 # Extensão II: opção da caixa de eventos que mostra todos juntos
 TODOS_EVENTOS = "Todos os eventos"
 
 
 class SistemaONGApp:
-    def __init__(self, root, repository, modo_dev=False):
+    def __init__(self, root, repository, modo_dev=False, repositorio_orcamentos=None):
         self.repo = repository
+        self.repositorio_orcamentos = repositorio_orcamentos
         self.modo_dev = modo_dev
         self.root = root
         self.root.title("Sistema de Gestão - ONG IBIS - Esporte é Vida")
@@ -43,7 +45,8 @@ class SistemaONGApp:
 
         filtro_frame = tk.Frame(self.root)
         filtro_frame.pack(pady=5)
-        tk.Label(filtro_frame, text="Evento: ", font=("Calibri", 11), fg="#1B5E20").grid(row=0, column=0)
+        tk.Label(filtro_frame, text="Evento: ", font=(
+            "Calibri", 11), fg="#1B5E20").grid(row=0, column=0)
         self.combo_evento_dashboard = ttk.Combobox(
             filtro_frame, state="readonly", width=35, font=("Calibri", 10),
             postcommand=self._atualizar_eventos_dashboard)
@@ -51,6 +54,8 @@ class SistemaONGApp:
         self.combo_evento_dashboard.set(TODOS_EVENTOS)
 
         tk.Button(self.root, text="DASHBOARD NPS", command=self.ver_dashboard_click, bg="#2E7D32", fg="white",
+                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+        tk.Button(self.root, text="ORÇAMENTOS", command=self.abrir_orcamentos, bg="#2E7D32", fg="white",
                   font=("Calibri", 10, "bold"), width=30).pack(pady=5)
 
         # --- Desenvolvimento (só com python main.py --dev) ---
@@ -62,6 +67,10 @@ class SistemaONGApp:
                       fg="white", width=30).pack(pady=5)
             tk.Checkbutton(self.root, text="Incluir dados de teste no dashboard",
                            variable=self.var_incluir_testes).pack()
+
+    def abrir_orcamentos(self):
+        'Abre a janela de cadastro e consulta dos orçamentos de fornecedores.'
+        JanelaOrcamentos(self.root, self.repositorio_orcamentos)
 
     def _atualizar_eventos_dashboard(self):
         'Extensão II: busca os eventos no banco sempre que a caixa é aberta.'
