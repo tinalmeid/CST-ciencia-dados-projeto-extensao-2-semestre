@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass, field
-from typing import List
+from typing import Dict, List
 
 from src.domain.entities import Orcamento
 
@@ -88,7 +88,7 @@ def comparar_orcamentos(orcamentos: List[Orcamento], quantidade: int,
             frete_aplicado = 0.0
         else:
             frete_aplicado = orcamento.frete
-            if retirar:
+            if retirar and orcamento.frete > 0:
                 observacoes.append(
                     "Fornecedor não aceita retirada; frete cobrado")
 
@@ -112,3 +112,21 @@ def comparar_orcamentos(orcamentos: List[Orcamento], quantidade: int,
     # Ordena: primeiro quem atende o prazo, depois pelo menor custo total
     resultados.sort(key=lambda r: (not r.atende_prazo, r.custo_total))
     return resultados
+
+
+def montar_plano_compras(orcamentos_por_item: Dict[str, List[Orcamento]], publico_esperado: int,
+                         dias_ate_evento: int, retirar: bool = True) -> List[ResultadoComparacao]:
+    '''Monta o plano de compras de um evento: para cada item com consumo de referência
+    e com orçamentos cadastrados, prevê a quantidade e escolhe a melhor opção.
+    Itens sem orçamento ficam de fora. O total do plano é a soma dos custos.'''
+    plano = []
+    for item in CONSUMO_REFERENCIA:
+        orcamentos = orcamentos_por_item.get(item, [])
+        if not orcamentos:
+            continue
+
+        quantidade = prever_quantidade(item, publico_esperado)
+        resultados = comparar_orcamentos(
+            orcamentos, quantidade, dias_ate_evento, retirar)
+        plano.append(resultados[0])
+    return plano

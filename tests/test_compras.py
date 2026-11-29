@@ -1,6 +1,6 @@
 import unittest
 
-from src.domain.compras import comparar_orcamentos, prever_quantidade
+from src.domain.compras import comparar_orcamentos, montar_plano_compras, prever_quantidade
 from src.domain.entities import Orcamento
 
 
@@ -115,3 +115,43 @@ class TestComparador(unittest.TestCase):
             comparar_orcamentos(
                 self.orcamentos, quantidade=40, dias_ate_evento=-1)
         self.assertIn("dias até o evento", str(context.exception))
+
+
+class TestPlanoCompras(unittest.TestCase):
+    'Extensão II: plano de compras de um evento inteiro.'
+
+    def setUp(self):
+        'Orçamentos reais de pastel e bolo (Curiango x Timirim).'
+        self.orcamentos_por_item = {
+            "Pastel (unidade)": [
+                Orcamento(fornecedor="Curiango Lanches", item="Pastel (unidade)", preco_unitario=7.50,
+                          frete=15.00, prazo_entrega_dias=1, quantidade_minima=15),
+                Orcamento(fornecedor="Padaria Timirim", item="Pastel (unidade)", preco_unitario=7.00,
+                          frete=10.00, prazo_entrega_dias=1, quantidade_minima=15),
+            ],
+            "Bolo (fatia)": [
+                Orcamento(fornecedor="Curiango Lanches", item="Bolo (fatia)", preco_unitario=6.50,
+                          frete=15.00, prazo_entrega_dias=1),
+                Orcamento(fornecedor="Padaria Timirim", item="Bolo (fatia)", preco_unitario=6.00,
+                          frete=10.00, prazo_entrega_dias=1),
+            ],
+            "Sanduíche natural (unidade)": [
+                Orcamento(fornecedor="Curiango Lanches", item="Sanduíche natural (unidade)",
+                          preco_unitario=9.50, frete=15.00, prazo_entrega_dias=1),
+            ],
+        }
+
+    def test_plano_escolhe_o_melhor_de_cada_item(self):
+        'Para 55 pessoas: 40 pastéis e 40 bolos na Timirim = R$ 280 + R$ 240.'
+        plano = montar_plano_compras(
+            self.orcamentos_por_item, publico_esperado=55, dias_ate_evento=14)
+
+        # sanduíche fica de fora: não tem consumo de referência
+        self.assertEqual(len(plano), 2)
+        self.assertEqual([r.orcamento.fornecedor for r in plano], [
+                         "Padaria Timirim", "Padaria Timirim"])
+        self.assertEqual(sum(r.custo_total for r in plano), 520.00)
+
+    def test_plano_sem_orcamentos_fica_vazio(self):
+        self.assertEqual(montar_plano_compras(
+            {}, publico_esperado=55, dias_ate_evento=14), [])

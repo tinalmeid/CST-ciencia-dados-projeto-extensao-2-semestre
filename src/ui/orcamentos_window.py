@@ -21,8 +21,9 @@ def converter_inteiro(texto, nome_campo):
 
 
 def formatar_reais(valor):
-    'Formata no padrão brasileiro: 7.5 -> R$ 7,50.'
-    return f"R$ {valor:.2f}".replace(".", ",")
+    'Formata no padrão brasileiro: 1719.5 -> R$ 1.719,50.'
+    texto = f"{valor:,.2f}"  # padrão americano: 1,719.50
+    return "R$ " + texto.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 class JanelaOrcamentos:

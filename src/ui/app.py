@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import random
 from src.domain.entities import Pesquisa
 from src.ui.orcamentos_window import JanelaOrcamentos
+from src.ui.comparador_window import JanelaComparador
 
 # Extensão II: opção da caixa de eventos que mostra todos juntos
 TODOS_EVENTOS = "Todos os eventos"
@@ -57,6 +58,8 @@ class SistemaONGApp:
                   font=("Calibri", 10, "bold"), width=30).pack(pady=5)
         tk.Button(self.root, text="ORÇAMENTOS", command=self.abrir_orcamentos, bg="#2E7D32", fg="white",
                   font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+        tk.Button(self.root, text="COMPARADOR DE COMPRAS", command=self.abrir_comparador, bg="#2E7D32", fg="white",
+                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
 
         # --- Desenvolvimento (só com python main.py --dev) ---
         self.var_incluir_testes = tk.BooleanVar(value=False)
@@ -71,6 +74,10 @@ class SistemaONGApp:
     def abrir_orcamentos(self):
         'Abre a janela de cadastro e consulta dos orçamentos de fornecedores.'
         JanelaOrcamentos(self.root, self.repositorio_orcamentos)
+
+    def abrir_comparador(self):
+        'Extensão II: abre a janela do comparador de compras.'
+        JanelaComparador(self.root, self.repositorio_orcamentos)
 
     def _atualizar_eventos_dashboard(self):
         'Extensão II: busca os eventos no banco sempre que a caixa é aberta.'
