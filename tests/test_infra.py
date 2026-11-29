@@ -143,10 +143,40 @@ class TestPesquisaRepository(unittest.TestCase):
         self.repo.salvar(pesquisa_real)
         self.repo.salvar(pesquisa_fake)
 
-        df = self.repo.buscar_todos()
+        # Inclui os registros de teste para conferência
+        df = self.repo.buscar_todos(incluir_testes=True)
 
         # Procura cada registro pelo nome do evento e confere o is_teste
         real = df[df['nome_evento'] == "Evento Real"].iloc[0]
         fake = df[df['nome_evento'] == "Evento Fake"].iloc[0]
         self.assertEqual(real['is_teste'], 0)
         self.assertEqual(fake['is_teste'], 1)
+
+    def test_buscar_todos_ignora_dados_de_teste(self):
+        'Extensão II: por padrão, a busca traz só os dados reais.'
+        pesquisa_real = Pesquisa(
+            nome_evento="Evento Real",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=9
+        )
+        pesquisa_fake = Pesquisa(
+            nome_evento="Evento Fake",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=9,
+            is_teste=True
+        )
+        self.repo.salvar(pesquisa_real)
+        self.repo.salvar(pesquisa_fake)
+
+        self.assertEqual(len(self.repo.buscar_todos()),
+                         1)                     # só o real
+        self.assertEqual(len(self.repo.buscar_todos(
+            incluir_testes=True)), 2)  # os dois

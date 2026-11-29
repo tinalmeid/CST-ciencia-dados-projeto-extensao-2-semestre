@@ -81,14 +81,15 @@ class PesquisaRepository:
         conn.commit()
         conn.close()
 
-    def buscar_todos(self) -> pd.DataFrame:
-        'Busca todas as pesquisas no BD e retorna para o Pandas DataFrame.'
+    def buscar_todos(self, incluir_testes: bool = False) -> pd.DataFrame:
+        '''Busca as pesquisas no BD e retorna um DataFrame do Pandas.
+        Extensão II: por padrão, os dados de teste (botão [DEV]) ficam de fora.'''
+        sql = "SELECT * FROM pesquisas"
+        if not incluir_testes:
+            sql += " WHERE is_teste = 0"
+
         conn = self._get_connection()
-
-        'Pandas lê SQL e converte para DataFrame.'
-        df = pd.read_sql_query(""
-                               "   SELECT * FROM pesquisas", conn)
-
+        df = pd.read_sql_query(sql, conn)
         conn.close()
         return df
 
