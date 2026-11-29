@@ -3,17 +3,24 @@ import pandas as pd
 from typing import List, Dict, Any
 from src.domain.entities import Pesquisa
 
+
 class PesquisaRepository:
     'Gerencia a persistência das entidades Pesquisa no banco de dados SQLite.'
+
     def __init__(self, db_name='dados_ong_ibis.db'):
         self.db_name = db_name
-       
+
     def _get_connection(self):
-        'Abre uma conexão com o banco.'
-        return sqlite3.connect(self.db_name)
-        
+        'Abre uma conexão com o banco e garante que a estrutura está atualizada.'
+        conn = sqlite3.connect(self.db_name)
+        cursor = conn.cursor()
+        self._garantir_tabela(cursor)
+        self._migrar(cursor)
+        conn.commit()
+        return conn
+
     def _garantir_tabela(self, cursor):
-       
+
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS pesquisas (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,49 +35,57 @@ class PesquisaRepository:
             )
         ''')
 
+    def _migrar(self, cursor):
+        'Extensão II: adiciona colunas novas sem apagar os dados existentes.'
+        # Pergunta ao SQLite quais colunas a tabela já tem
+        cursor.execute("PRAGMA table_info(pesquisas)")
+        colunas = [linha[1] for linha in cursor.fetchall()]
+
+        # Se a coluna is_teste não existir, cria com valor 0 (real) para os registros antigos
+        if 'is_teste' not in colunas:
+            cursor.execute(
+                "ALTER TABLE pesquisas ADD COLUMN is_teste INTEGER NOT NULL DEFAULT 0")
+
     def salvar(self, pesquisa: Pesquisa):
         'Salva uma entidade Pesquisa no banco de dados.'
         pesquisa.validar()
-  
+
         conn = self._get_connection()
         cursor = conn.cursor()
-
-        self._garantir_tabela(cursor)
 
         cursor.execute('''
             INSERT INTO pesquisas (
                 nome_evento,
-                faixa_etaria, 
+                faixa_etaria,
                 mora_no_bairro,
-                atividade_favorita, 
+                atividade_favorita,
                 melhoria_sugerida,
-                frequencia, 
-                nota_nps, 
+                frequencia,
+                nota_nps,
                 data_registro
              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ''', 
-            (
-                pesquisa.nome_evento,
-                pesquisa.faixa_etaria,
-                pesquisa.mora_no_bairro,
-                pesquisa.atividade_favorita,
-                pesquisa.melhoria_sugerida,
-                pesquisa.frequencia,
-                pesquisa.nota_nps,
-                pesquisa.data_registro
-            )
-        )
+                ''',
+                       (
+                           pesquisa.nome_evento,
+                           pesquisa.faixa_etaria,
+                           pesquisa.mora_no_bairro,
+                           pesquisa.atividade_favorita,
+                           pesquisa.melhoria_sugerida,
+                           pesquisa.frequencia,
+                           pesquisa.nota_nps,
+                           pesquisa.data_registro
+                       )
+                       )
         conn.commit()
         conn.close()
 
     def buscar_todos(self) -> pd.DataFrame:
-        'Busca todas as pesquisas no BD e retorna para o Pandas DataFrame.' 
+        'Busca todas as pesquisas no BD e retorna para o Pandas DataFrame.'
         conn = self._get_connection()
 
-        self._garantir_tabela(conn.cursor())
         'Pandas lê SQL e converte para DataFrame.'
         df = pd.read_sql_query(""
-        "   SELECT * FROM pesquisas", conn)
+                               "   SELECT * FROM pesquisas", conn)
 
         conn.close()
         return df
@@ -80,11 +95,9 @@ class PesquisaRepository:
         conn = self._get_connection()
         cursor = conn.cursor()
 
-        
-
         cursor.execute(""
-        "   SELECT DISTINCT nome_evento FROM pesquisas WHERE nome_evento IS NOT NULL")
+                       "   SELECT DISTINCT nome_evento FROM pesquisas WHERE nome_evento IS NOT NULL")
         eventos = [row[0] for row in cursor.fetchall()]
-                
+
         conn.close()
         return eventos
