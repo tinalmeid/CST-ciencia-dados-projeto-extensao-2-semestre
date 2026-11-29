@@ -62,8 +62,9 @@ class PesquisaRepository:
                 melhoria_sugerida,
                 frequencia,
                 nota_nps,
-                data_registro
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                data_registro,
+                is_teste
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ''',
                        (
                            pesquisa.nome_evento,
@@ -73,7 +74,8 @@ class PesquisaRepository:
                            pesquisa.melhoria_sugerida,
                            pesquisa.frequencia,
                            pesquisa.nota_nps,
-                           pesquisa.data_registro
+                           pesquisa.data_registro,
+                           int(pesquisa.is_teste)  # Converte bool para int
                        )
                        )
         conn.commit()

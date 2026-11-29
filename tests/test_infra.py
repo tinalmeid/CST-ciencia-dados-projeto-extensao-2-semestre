@@ -118,3 +118,35 @@ class TestPesquisaRepository(unittest.TestCase):
         'Extensão II: listar eventos não quebra quando o banco ainda está vazio.'
         lista = self.repo.listar_eventos()
         self.assertEqual(lista, [])
+
+    def test_salvar_grava_is_teste(self):
+        'Extensão II: o valor de is_teste é gravado no banco (0 = real, 1 = teste).'
+        pesquisa_real = Pesquisa(
+            nome_evento="Evento Real",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=9
+        )
+        pesquisa_fake = Pesquisa(
+            nome_evento="Evento Fake",
+            faixa_etaria="Até 12 anos",
+            mora_no_bairro=True,
+            atividade_favorita="Dança",
+            melhoria_sugerida="Materiais",
+            frequencia="Primeira vez",
+            nota_nps=9,
+            is_teste=True
+        )
+        self.repo.salvar(pesquisa_real)
+        self.repo.salvar(pesquisa_fake)
+
+        df = self.repo.buscar_todos()
+
+        # Procura cada registro pelo nome do evento e confere o is_teste
+        real = df[df['nome_evento'] == "Evento Real"].iloc[0]
+        fake = df[df['nome_evento'] == "Evento Fake"].iloc[0]
+        self.assertEqual(real['is_teste'], 0)
+        self.assertEqual(fake['is_teste'], 1)
