@@ -26,47 +26,48 @@ class SistemaONGApp:
     # Extensão II: tela inicial (menu)
     # =========================================================
     def _montar_menu(self):
-        'Tela inicial: separa a coleta (no evento) da gestão (diretoria).'
-        tk.Label(self.root, text="ONG IBIS - Esporte é Vida",
-                 font=("Calibri", 16, "bold"), fg="#1B5E20").pack(pady=(20, 0))
+        'Tela inicial: separada por assunto (Pesquisa NPS e Compras).'
+        cor_acao = "#388E3C"          # botões que registram dados
+        cor_visualizacao = "#757575"  # botões que só mostram informação
+        cor_titulo = "#1B5E20"        # títulos e legendas
+        tk.Label(self.root, text="ONG IBIS - Esporte é Vida", fg=cor_titulo,
+                 font=("Calibri", 16, "bold")).pack(pady=(20, 0))
         tk.Label(self.root, text="Sistema de Gestão",
-                 fg="#2E7D32").pack(pady=(0, 15))
+                 fg=cor_titulo).pack(pady=(0, 15))
 
-        # --- Coleta ---
-        tk.Label(self.root, text="Coleta", font=(
-            "Calibri", 11, "bold"), fg="#1B5E20").pack()
-        tk.Button(self.root, text="PESQUISA NPS", command=self.abrir_pesquisa, bg="#388E3C", fg="white",
+        # --- Pesquisa NPS: coletar e visualizar ---
+        tk.Label(self.root, text="Pesquisa NPS", fg=cor_titulo,
+                 font=("Calibri", 11, "bold")).pack()
+        tk.Button(self.root, text="PESQUISA NPS", command=self.abrir_pesquisa, bg=cor_acao, fg="white",
                   font=("Calibri", 10, "bold"), width=30).pack(pady=5)
 
-        tk.Frame(self.root, height=2, bg="#A5D6A7", width=350).pack(pady=10)
-
-        # --- Gestão ---
-        tk.Label(self.root, text="Gestão", font=(
-            "Calibri", 11, "bold"), fg="#1B5E20").pack()
-
         filtro_frame = tk.Frame(self.root)
-        filtro_frame.pack(pady=5)
-        tk.Label(filtro_frame, text="Evento: ", font=(
-            "Calibri", 11), fg="#1B5E20").grid(row=0, column=0)
+        filtro_frame.pack(pady=(10, 0))
+        tk.Label(filtro_frame, text="Evento: ").grid(row=0, column=0)
         self.combo_evento_dashboard = ttk.Combobox(
-            filtro_frame, state="readonly", width=35, font=("Calibri", 10),
+            filtro_frame, state="readonly", width=35,
             postcommand=self._atualizar_eventos_dashboard)
         self.combo_evento_dashboard.grid(row=0, column=1)
         self.combo_evento_dashboard.set(TODOS_EVENTOS)
 
-        tk.Button(self.root, text="DASHBOARD NPS", command=self.ver_dashboard_click, bg="#2E7D32", fg="white",
+        tk.Button(self.root, text="DASHBOARD NPS", command=self.ver_dashboard_click, bg=cor_visualizacao,
+                  fg="white", font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+
+        tk.Frame(self.root, height=2, bg="#A5D6A7", width=350).pack(pady=10)
+
+        # --- Compras: registrar orçamentos e comparar ---
+        tk.Label(self.root, text="Compras", fg=cor_titulo,
+                 font=("Calibri", 11, "bold")).pack()
+        tk.Button(self.root, text="ORÇAMENTOS", command=self.abrir_orcamentos, bg=cor_acao, fg="white",
                   font=("Calibri", 10, "bold"), width=30).pack(pady=5)
-        tk.Button(self.root, text="ORÇAMENTOS", command=self.abrir_orcamentos, bg="#2E7D32", fg="white",
-                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
-        tk.Button(self.root, text="COMPARADOR DE COMPRAS", command=self.abrir_comparador, bg="#2E7D32", fg="white",
-                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+        tk.Button(self.root, text="COMPARADOR DE COMPRAS", command=self.abrir_comparador, bg=cor_visualizacao,
+                  fg="white", font=("Calibri", 10, "bold"), width=30).pack(pady=5)
 
         # --- Desenvolvimento (só com python main.py --dev) ---
         self.var_incluir_testes = tk.BooleanVar(value=False)
         if self.modo_dev:
-            tk.Frame(self.root, height=2, bg="#A5D6A7",
-                     width=350).pack(pady=10)
-            tk.Button(self.root, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#66BB6A",
+            tk.Frame(self.root, height=2, bg="#ddd", width=350).pack(pady=10)
+            tk.Button(self.root, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#9E9E9E",
                       fg="white", width=30).pack(pady=5)
             tk.Checkbutton(self.root, text="Incluir dados de teste no dashboard",
                            variable=self.var_incluir_testes).pack()

@@ -102,12 +102,22 @@ class JanelaOrcamentos:
     def _montar_lista(self):
         'Tabela com os orçamentos cadastrados.'
         tk.Label(self.janela, text="Orçamentos cadastrados",
-                 font=("Calibri", 11, "bold"), fg="#1B5E20").pack()
+                 font=("Calibri", 11, "bold")).pack()
 
         colunas = ("fornecedor", "item", "preco",
                    "frete", "prazo", "minimo", "retirada")
+
+        # Botão preso embaixo; a tabela (com barra de rolagem) ocupa o espaço que sobra
+        tk.Button(self.janela, text="Excluir selecionado", command=self.excluir_click, bg="#E57373", fg="white",
+                  width=25).pack(side="bottom", pady=10)
+        quadro_tabela = tk.Frame(self.janela)
+        quadro_tabela.pack(padx=10, pady=5, fill="both", expand=True)
         self.tabela = ttk.Treeview(
-            self.janela, columns=colunas, show="headings", height=10)
+            quadro_tabela, columns=colunas, show="headings", height=10)
+        rolagem = ttk.Scrollbar(
+            quadro_tabela, orient="vertical", command=self.tabela.yview)
+        self.tabela.configure(yscrollcommand=rolagem.set)
+        rolagem.pack(side="right", fill="y")
 
         titulos = {"fornecedor": "Fornecedor", "item": "Item", "preco": "Preço", "frete": "Frete",
                    "prazo": "Prazo", "minimo": "Mínimo", "retirada": "Retirada"}
@@ -116,10 +126,7 @@ class JanelaOrcamentos:
         for coluna in colunas:
             self.tabela.heading(coluna, text=titulos[coluna])
             self.tabela.column(coluna, width=larguras[coluna])
-        self.tabela.pack(padx=10, pady=5)
-
-        tk.Button(self.janela, text="Excluir selecionado", command=self.excluir_click, bg="#E57373", fg="white",
-                  font=("Calibri", 10, "bold"), width=25).pack(pady=5)
+        self.tabela.pack(side="left", fill="both", expand=True)
 
     def atualizar_lista(self):
         'Recarrega a tabela e a lista de fornecedores a partir do banco.'

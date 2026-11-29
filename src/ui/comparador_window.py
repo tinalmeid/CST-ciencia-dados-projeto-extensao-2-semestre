@@ -55,7 +55,7 @@ class JanelaComparador:
         self.repo = repositorio_orcamentos
         self.janela = tk.Toplevel(root)
         self.janela.title("Comparador de Compras - ONG IBIS - Esporte é Vida")
-        self.janela.geometry("1060x700")
+        self.janela.geometry("1060x740")
 
         self._montar_parametros()
         self._montar_resultado()
@@ -91,6 +91,7 @@ class JanelaComparador:
         self.combo_item = ttk.Combobox(
             frame, values=ITENS_ORCAMENTO, state="readonly", width=36)
         self.combo_item.grid(row=1, column=1, columnspan=2, sticky="w", pady=4)
+        self.combo_item.bind("<<ComboboxSelected>>", self._item_mudou)
 
         tk.Label(frame, text="Quantidade: ", font=("Calibri", 10, "bold")).grid(
             row=1, column=3, sticky="e", pady=4)
@@ -110,22 +111,42 @@ class JanelaComparador:
         'Tabela de resultados, legenda do farol e as frases de recomendação.'
         colunas = ("item", "fornecedor", "quantidade", "preco",
                    "frete", "total", "prazo", "situacao")
+
+        # A tabela fica num quadro com barra de rolagem e cresce junto com a janela
+        quadro_tabela = tk.Frame(self.janela)
         self.tabela = ttk.Treeview(
-            self.janela, columns=colunas, show="headings", height=14)
+            quadro_tabela, columns=colunas, show="headings", height=16)
+        rolagem = ttk.Scrollbar(
+            quadro_tabela, orient="vertical", command=self.tabela.yview)
+        self.tabela.configure(yscrollcommand=rolagem.set)
 
         titulos = {"item": "Item", "fornecedor": "Fornecedor", "quantidade": "Qtd", "preco": "Preço",
                    "frete": "Frete", "total": "Custo total", "prazo": "Prazo", "situacao": "Situação"}
         larguras = {"item": 240, "fornecedor": 165, "quantidade": 45, "preco": 75,
                     "frete": 70, "total": 90, "prazo": 65, "situacao": 270}
         for coluna in colunas:
-            self.tabela.heading(coluna, text=titulos[coluna])
             self.tabela.column(coluna, width=larguras[coluna])
+        self.colunas = colunas
+        self.titulos = titulos
+        self.larguras = larguras
+        self._modo_comparar_item()
+
         for farol, cor in CORES_FAROL.items():
             self.tabela.tag_configure(farol, background=cor)
-        self.tabela.pack(padx=10, pady=5)
+        # Plano de compras: linha do fornecedor (com subtotal) e linha do total
+        self.tabela.tag_configure(
+            "grupo", background=CORES_FAROL["verde"], font=("Calibri", 10, "bold"))
+        self.tabela.tag_configure(
+            "total", background="#A5D6A7", font=("Calibri", 10, "bold"))
+        # Rodapé (legenda e frases) fica preso embaixo; a tabela ocupa o espaço que sobra
+        rodape = tk.Frame(self.janela)
+        rodape.pack(side="bottom", fill="x", pady=(0, 10))
+        quadro_tabela.pack(padx=10, pady=5, fill="both", expand=True)
+        rolagem.pack(side="right", fill="y")
+        self.tabela.pack(side="left", fill="both", expand=True)
 
         # Legenda do farol
-        legenda = tk.Frame(self.janela)
+        legenda = tk.Frame(rodape)
         legenda.pack()
         textos = [("verde", "Melhor opção"), ("laranja", "Atende, mais caro"),
                   ("vermelho", "Não atende o prazo"), ("cinza", "Não se aplica")]
@@ -134,15 +155,15 @@ class JanelaComparador:
                 row=0, column=coluna, padx=4)
 
         # Frases: recomendação (verde) e comparação/atenção (laranja)
-        self.label_recomendacao = tk.Label(self.janela, text="", fg=COR_VERDE, wraplength=1000,
+        self.label_recomendacao = tk.Label(rodape, text="", fg=COR_VERDE, wraplength=1000,
                                            justify="left", font=("Calibri", 11, "bold"))
         self.label_recomendacao.pack(pady=(10, 0))
-        self.label_atencao = tk.Label(self.janela, text="", fg=COR_LARANJA, wraplength=1000,
+        self.label_atencao = tk.Label(rodape, text="", fg=COR_LARANJA, wraplength=1000,
                                       justify="left", font=("Calibri", 10, "bold"))
         self.label_atencao.pack(pady=(4, 0))
-        self.label_nao_se_aplica = tk.Label(self.janela, text="", fg=COR_CINZA, wraplength=1000,
+        self.label_nao_se_aplica = tk.Label(rodape, text="", fg=COR_CINZA, wraplength=1000,
                                             justify="left", font=("Calibri", 10))
-        self.label_nao_se_aplica.pack(pady=(4, 10))
+        self.label_nao_se_aplica.pack(pady=(4, 0))
 
     # ---------------------------------------------------------
     # Ações dos botões
@@ -184,6 +205,7 @@ class JanelaComparador:
             messagebox.showerror("Erro", str(e), parent=self.janela)
             return
 
+        self._modo_comparar_item()
         self._limpar_tabela()
         for resultado in resultados:
             self._inserir_resultado(resultado)
@@ -191,7 +213,8 @@ class JanelaComparador:
         self._frases_do_item(resultados, dias)
 
     def plano_click(self):
-        'Mostra todas as opções de cada item, com a melhor em verde, e o custo total do evento.'
+        '''Lista de compras do evento: só a melhor opção de cada item,
+        agrupada por fornecedor, com subtotal e a economia em relação à segunda opção.'''
         try:
             dias = calcular_dias_ate(self.entry_data.get())
             publico = converter_inteiro(
@@ -204,58 +227,82 @@ class JanelaComparador:
             messagebox.showerror("Erro", str(e), parent=self.janela)
             return
 
+        # Separa: escolhidos (por fornecedor), sem fornecedor a tempo e sem orçamento
+        por_fornecedor = {}
+        sem_fornecedor_a_tempo = []
+        sem_orcamento = []
+        for item in CONSUMO_REFERENCIA:
+            resultados = comparacoes[item]
+            if not resultados:
+                sem_orcamento.append(item)
+            elif resultados[0].farol != FAROL_VERDE:
+                sem_fornecedor_a_tempo.append(item)
+            else:
+                fornecedor = resultados[0].orcamento.fornecedor
+                por_fornecedor.setdefault(fornecedor, []).append(resultados)
+
+        self._modo_plano()
         self._limpar_tabela()
         total = 0.0
         economia = 0.0
-        sem_orcamento = []
-        sem_fornecedor_a_tempo = []
-        # (item, motivo): vão para o fim da tabela, separados dos orçados
-        nao_se_aplica = []
 
-        for item in ITENS_ORCAMENTO:
-            if item not in CONSUMO_REFERENCIA:
-                nao_se_aplica.append(
-                    (item, "Não se aplica: fora do consumo padrão do evento"))
-                continue
-
-            resultados = comparacoes[item]
-            if not resultados:
-                nao_se_aplica.append(
-                    (item, "Não se aplica: sem orçamento cadastrado"))
-                sem_orcamento.append(item)
-                continue
-
-            for resultado in resultados:
-                self._inserir_resultado(resultado)
-
-            melhor = resultados[0]
-            if melhor.farol == FAROL_VERDE:
-                total += melhor.custo_total
+        # Fornecedores com maior gasto primeiro
+        grupos = sorted(por_fornecedor.items(),
+                        key=lambda grupo: -sum(r[0].custo_total for r in grupo[1]))
+        for fornecedor, itens in grupos:
+            subtotal = sum(resultados[0].custo_total for resultados in itens)
+            total += subtotal
+            self.tabela.insert("", tk.END, tags=("grupo",),
+                               values=(f"{fornecedor}  ({len(itens)} item(ns))", "", "", "", "",
+                                       formatar_reais(subtotal), "", ""))
+            for resultados in itens:
+                melhor = resultados[0]
+                texto_economia = "Única opção"
                 if len(resultados) > 1 and resultados[1].farol == FAROL_LARANJA:
                     economia += resultados[1].diferenca_melhor
-            else:
-                sem_fornecedor_a_tempo.append(item)
+                    texto_economia = (f"{formatar_reais(resultados[1].diferenca_melhor)} "
+                                      f"vs {resultados[1].orcamento.fornecedor}")
+                self.tabela.insert("", tk.END, values=(
+                    "      " + melhor.orcamento.item,
+                    melhor.orcamento.fornecedor,
+                    melhor.quantidade_compra,
+                    formatar_reais(melhor.orcamento.preco_unitario),
+                    formatar_reais(melhor.frete_aplicado),
+                    formatar_reais(melhor.custo_total),
+                    f"{melhor.orcamento.prazo_entrega_dias} dia(s)",
+                    texto_economia
+                ))
 
-        # Itens que não entram no plano ficam no fim, depois de todos os orçados
-        for item, motivo in nao_se_aplica:
-            self._inserir_nao_se_aplica(item, motivo)
+        self.tabela.insert("", tk.END, tags=("total",),
+                           values=("TOTAL DO EVENTO", "", "", "", "", formatar_reais(total), "",
+                                   f"{formatar_reais(economia)} no total"))
 
-        itens_no_plano = len(CONSUMO_REFERENCIA) - \
-            len(sem_orcamento) - len(sem_fornecedor_a_tempo)
+        # Fora do plano: vermelho (ninguém entrega a tempo) e cinza (não se aplica)
+        for item in sem_fornecedor_a_tempo:
+            self.tabela.insert("", tk.END, tags=("vermelho",),
+                               values=(item, "-", "-", "-", "-", "-", "-", "Nenhum fornecedor entrega a tempo"))
+        for item in ITENS_ORCAMENTO:
+            if item not in CONSUMO_REFERENCIA:
+                self._inserir_nao_se_aplica(
+                    item, "fora do consumo padrão do evento")
+        for item in sem_orcamento:
+            self._inserir_nao_se_aplica(item, "sem orçamento cadastrado")
+
+        itens_no_plano = sum(len(itens) for itens in por_fornecedor.values())
         self.label_recomendacao.config(
-            text=(f"Plano de compras para {publico} pessoas ({dias} dias até o evento): "
-                  f"{itens_no_plano} item(ns) na melhor opção, custo total de {formatar_reais(total)}."))
+            text=(f"Lista de compras para {publico} pessoas ({dias} dias até o evento): "
+                  f"{itens_no_plano} item(ns) em {len(por_fornecedor)} fornecedor(es), "
+                  f"custo total de {formatar_reais(total)}."))
 
         avisos = []
         if economia > 0:
             avisos.append(f"Escolhendo a melhor opção de cada item, a economia é de {formatar_reais(economia)} "
-                          f"em relação à segunda opção.")
+                          f"em relação à segunda opção. Para ver as alternativas de um item, use Comparar item.")
         if sem_fornecedor_a_tempo:
             avisos.append(
                 f"Sem fornecedor a tempo para: {', '.join(sem_fornecedor_a_tempo)}.")
         self.label_atencao.config(text=" ".join(avisos))
 
-        # Em cinza, numa linha própria: o que ainda não foi orçado
         if sem_orcamento:
             self.label_nao_se_aplica.config(
                 text=f"Falta orçamento para: {', '.join(sem_orcamento)}.")
@@ -265,6 +312,36 @@ class JanelaComparador:
     # ---------------------------------------------------------
     # Apoio
     # ---------------------------------------------------------
+    def _modo_comparar_item(self):
+        'Tabela com todas as colunas e títulos do Comparar item.'
+        self.tabela["displaycolumns"] = self.colunas
+        for coluna, largura in self.larguras.items():
+            self.tabela.column(coluna, width=largura)
+        for coluna in self.colunas:
+            self.tabela.heading(coluna, text=self.titulos[coluna])
+
+    def _modo_plano(self):
+        'Tabela da lista de compras: o fornecedor aparece no agrupamento, não numa coluna.'
+        self.tabela["displaycolumns"] = (
+            "item", "quantidade", "preco", "frete", "total", "prazo", "situacao")
+        larguras_plano = {"item": 340, "quantidade": 45, "preco": 80, "frete": 75,
+                          "total": 95, "prazo": 70, "situacao": 310}
+        for coluna, largura in larguras_plano.items():
+            self.tabela.column(coluna, width=largura)
+        self.tabela.heading("item", text="Fornecedor / Item")
+        self.tabela.heading("situacao", text="Economia (vs. 2ª opção)")
+
+    def _item_mudou(self, _evento=None):
+        'Ao trocar o item, recalcula a quantidade para o público esperado.'
+        self.entry_quantidade.delete(0, tk.END)
+        try:
+            publico = converter_inteiro(
+                self.entry_publico.get(), "Público esperado")
+            self.entry_quantidade.insert(
+                0, str(prever_quantidade(self.combo_item.get(), publico)))
+        except ValueError:
+            pass  # item sem consumo de referência: a quantidade é digitada à mão
+
     def _item_escolhido(self):
         item = self.combo_item.get()
         if not item:
@@ -291,7 +368,7 @@ class JanelaComparador:
     def _inserir_nao_se_aplica(self, item, motivo):
         'Linha cinza: item que não entra no plano, com o motivo.'
         self.tabela.insert("", tk.END, tags=("cinza",),
-                           values=(item, "-", "-", "-", "-", "-", "-", motivo))
+                           values=(item, "-", "-", "-", "-", "-", "-", f"Não se aplica: {motivo}"))
 
     def _frases_do_item(self, resultados, dias):
         'Recomendação (verde) e comparação com a segunda opção (laranja).'
