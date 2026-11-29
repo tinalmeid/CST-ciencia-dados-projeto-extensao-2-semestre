@@ -160,3 +160,17 @@ def montar_plano_compras(orcamentos_por_item: Dict[str, List[Orcamento]], public
     comparacoes = comparar_todos_itens(
         orcamentos_por_item, publico_esperado, dias_ate_evento, retirar)
     return [resultados[0] for resultados in comparacoes.values() if resultados]
+
+
+def percentual_acima_do_melhor(comparacoes: Dict[str, List[ResultadoComparacao]]) -> Dict[str, Dict[str, float]]:
+    '''Para o mapa de calor: quanto cada fornecedor cobra a mais que a melhor opção de cada item.
+    Resultado: {item: {fornecedor: percentual}}, em que 0.0 é o melhor preço e 0.25 é 25% mais caro.
+    Fornecedores que não entregam a tempo ficam de fora; itens sem opção válida também.'''
+    mapa = {}
+    for item, resultados in comparacoes.items():
+        if not resultados or resultados[0].farol != FAROL_VERDE:
+            continue
+        melhor = resultados[0].custo_total
+        mapa[item] = {r.orcamento.fornecedor: round((r.custo_total - melhor) / melhor, 4)
+                      for r in resultados if r.atende_prazo}
+    return mapa

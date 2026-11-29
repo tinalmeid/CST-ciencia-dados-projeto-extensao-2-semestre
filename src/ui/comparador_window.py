@@ -6,6 +6,7 @@ from tkinter import messagebox, ttk
 from src.domain.compras import (CONSUMO_REFERENCIA, FAROL_LARANJA, FAROL_VERDE,
                                 comparar_orcamentos, comparar_todos_itens, prever_quantidade)
 from src.domain.entities import ITENS_ORCAMENTO
+from src.ui.dashboard_compras import mostrar_dashboard_compras
 from src.ui.orcamentos_window import converter_inteiro, formatar_reais
 
 COR_VERDE = "#2E7D32"
@@ -106,6 +107,8 @@ class JanelaComparador:
                   font=("Calibri", 10, "bold"), width=20).grid(row=0, column=1, padx=5)
         tk.Button(botoes, text="PLANO DE COMPRAS DO EVENTO", command=self.plano_click, bg="#1B5E20", fg="white",
                   font=("Calibri", 10, "bold"), width=30).grid(row=0, column=2, padx=5)
+        tk.Button(botoes, text="DASHBOARD DE COMPRAS", command=self.dashboard_click, bg="#616161", fg="white",
+                  font=("Calibri", 10, "bold"), width=25).grid(row=0, column=3, padx=5)
 
     def _montar_resultado(self):
         'Tabela de resultados, legenda do farol e as frases de recomendação.'
@@ -308,6 +311,21 @@ class JanelaComparador:
                 text=f"Falta orçamento para: {', '.join(sem_orcamento)}.")
         else:
             self.label_nao_se_aplica.config(text="")
+
+    def dashboard_click(self):
+        'Abre os gráficos de compras numa janela separada, com os parâmetros desta tela.'
+        try:
+            dias = calcular_dias_ate(self.entry_data.get())
+            publico = converter_inteiro(
+                self.entry_publico.get(), "Público esperado")
+            orcamentos_por_item = {item: self.repo.buscar_por_item(
+                item) for item in ITENS_ORCAMENTO}
+            comparacoes = comparar_todos_itens(
+                orcamentos_por_item, publico, dias, self.var_retirar.get())
+            mostrar_dashboard_compras(
+                comparacoes, publico, self.entry_data.get().strip())
+        except ValueError as e:
+            messagebox.showerror("Erro", str(e), parent=self.janela)
 
     # ---------------------------------------------------------
     # Apoio

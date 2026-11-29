@@ -1,7 +1,8 @@
 import unittest
 
 from src.domain.compras import (FAROL_LARANJA, FAROL_VERDE, FAROL_VERMELHO, comparar_orcamentos,
-                                comparar_todos_itens, montar_plano_compras, prever_quantidade)
+                                comparar_todos_itens, montar_plano_compras, percentual_acima_do_melhor,
+                                prever_quantidade)
 from src.domain.entities import Orcamento
 
 
@@ -203,3 +204,38 @@ class TestFarol(unittest.TestCase):
 
         self.assertEqual(len(comparacoes["Pastel (unidade)"]), 3)
         self.assertEqual(comparacoes["Bolo (fatia)"], [])
+
+
+class TestMapaDeCalor(unittest.TestCase):
+    'Extensão II: dados do mapa de calor de preços.'
+
+    def setUp(self):
+        self.comparacoes = comparar_todos_itens({
+            "Pastel (unidade)": [
+                Orcamento(fornecedor="Curiango Lanches", item="Pastel (unidade)", preco_unitario=7.50,
+                          frete=15.00, prazo_entrega_dias=1),
+                Orcamento(fornecedor="Padaria Timirim", item="Pastel (unidade)", preco_unitario=7.00,
+                          frete=10.00, prazo_entrega_dias=1),
+                Orcamento(fornecedor="Estação do Pão", item="Pastel (unidade)", preco_unitario=8.00,
+                          frete=0.00, prazo_entrega_dias=2),
+            ]
+        }, publico_esperado=55, dias_ate_evento=14)
+
+    def test_percentual_em_relacao_ao_melhor(self):
+        '40 pastéis: Timirim R$ 280 (0%), Curiango R$ 300 (+7,14%), Estação R$ 320 (+14,29%).'
+        mapa = percentual_acima_do_melhor(self.comparacoes)
+
+        self.assertEqual(mapa["Pastel (unidade)"]["Padaria Timirim"], 0.0)
+        self.assertEqual(mapa["Pastel (unidade)"]["Curiango Lanches"], 0.0714)
+        self.assertEqual(mapa["Pastel (unidade)"]["Estação do Pão"], 0.1429)
+
+    def test_itens_sem_orcamento_ficam_de_fora(self):
+        mapa = percentual_acima_do_melhor(self.comparacoes)
+        self.assertNotIn("Bolo (fatia)", mapa)
+
+    def test_fornecedor_fora_do_prazo_fica_de_fora(self):
+        'Com 1 dia até o evento, a Estação (2 dias) não entra no mapa.'
+        comparacoes = comparar_todos_itens({"Pastel (unidade)": [r.orcamento for r in self.comparacoes["Pastel (unidade)"]]},
+                                           publico_esperado=55, dias_ate_evento=1)
+        mapa = percentual_acima_do_melhor(comparacoes)
+        self.assertNotIn("Estação do Pão", mapa["Pastel (unidade)"])
