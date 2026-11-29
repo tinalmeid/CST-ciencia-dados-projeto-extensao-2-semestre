@@ -6,8 +6,10 @@ from src.domain.entities import Pesquisa
 
 
 class SistemaONGApp:
-    def __init__(self, root, repository):
+    def __init__(self, root, repository, modo_dev=False):
+        'Inicializa a aplicação com a janela raiz, o repositório e o modo de desenvolvimento.'
         self.repo = repository
+        self.modo_dev = modo_dev
         self.root = root
         self.root.title("Coleta de Dados - ONG IBIS - Esporte é Vida")
         self.root.geometry("600x750")
@@ -84,10 +86,17 @@ class SistemaONGApp:
         btn_frame = tk.Frame(self.root)
         btn_frame.pack(pady=5)
 
+        # Extensão II: botões de visualização e geração de dados fake
         tk.Button(btn_frame, text="VISUALIZAR DASHBOARD", command=self.ver_dashboard_click, bg="#2196F3", fg="white",
                   width=20).grid(row=0, column=0, padx=5)
-        tk.Button(btn_frame, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#9E9E9E", fg="white",
-                  width=20).grid(row=0, column=1, padx=5)
+
+        # Extensão II: controles de teste só aparecem no modo desenvolvedor
+        self.var_incluir_testes = tk.BooleanVar(value=False)
+        if self.modo_dev:
+            tk.Button(btn_frame, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#9E9E9E", fg="white",
+                      width=20).grid(row=0, column=1, padx=5)
+            tk.Checkbutton(btn_frame, text="Incluir dados de teste no dashboard",
+                           variable=self.var_incluir_testes).grid(row=1, column=0, columnspan=2, pady=5)
 
     def limpar_campos(self):
         'Limpa os campos do formulário.'
@@ -139,7 +148,9 @@ class SistemaONGApp:
                 "Erro", f"Ocorreu um erro ao salvar a pesquisa: {str(e)}")
 
     def ver_dashboard_click(self):
-        df = self.repo.buscar_todos()
+        'Evento do botão Visualizar Dashboard.'
+        df = self.repo.buscar_todos(
+            incluir_testes=self.var_incluir_testes.get())
         if df.empty:
             messagebox.showwarning("Vazio", "Nenhum dado cadastrado ainda!")
             return
@@ -239,7 +250,8 @@ class SistemaONGApp:
                     ['Organização / Horários', 'Bebedouro / Lanches', 'Materiais', 'Nada, está tudo ótimo']),
                 frequencia=random.choice(
                     ['Primeira vez', 'Venho às vezes', 'Venho em todos']),
-                nota_nps=random.randint(7, 10)
+                nota_nps=random.randint(7, 10),
+                is_teste=True  # Extensão II: dado fake fica fora do dashboard
             )
             self.repo.salvar(pesquisa_fake)
 

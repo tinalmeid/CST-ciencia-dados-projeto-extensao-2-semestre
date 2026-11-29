@@ -35,7 +35,9 @@ if __name__ == "__main__":
         # 3. INICIALIZAÇÃO DA UI
         # Cria a janela e passa o repositório para a aplicação
         root = tk.Tk()
-        app = SistemaONGApp(root, repo)
+        # Extensão II: "python main.py --dev" mostra os botões de teste
+        modo_dev = "--dev" in sys.argv
+        app = SistemaONGApp(root, repo, modo_dev)
 
         # Mantém a janela aberta
         root.mainloop()
