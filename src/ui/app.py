@@ -4,25 +4,83 @@ import matplotlib.pyplot as plt
 import random
 from src.domain.entities import Pesquisa
 
+# Extensão II: opção da caixa de eventos que mostra todos juntos
+TODOS_EVENTOS = "Todos os eventos"
+
 
 class SistemaONGApp:
     def __init__(self, root, repository, modo_dev=False):
-        'Inicializa a aplicação com a janela raiz, o repositório e o modo de desenvolvimento.'
         self.repo = repository
         self.modo_dev = modo_dev
         self.root = root
-        self.root.title("Coleta de Dados - ONG IBIS - Esporte é Vida")
-        self.root.geometry("600x750")
+        self.root.title("Sistema de Gestão - ONG IBIS - Esporte é Vida")
+        self.root.geometry("420x480")
 
         'Inicializa os componentes da interface gráfica.'
-        self._montar_tela()
+        self._montar_menu()
 
-    def _montar_tela(self):
+    # =========================================================
+    # Extensão II: tela inicial (menu)
+    # =========================================================
+    def _montar_menu(self):
+        'Tela inicial: separa a coleta (no evento) da gestão (diretoria).'
+        tk.Label(self.root, text="ONG IBIS - Esporte é Vida",
+                 font=("Calibri", 16, "bold")).pack(pady=(20, 0))
+        tk.Label(self.root, text="Sistema de Gestão",
+                 fg="grey").pack(pady=(0, 15))
+
+        # --- Coleta ---
+        tk.Label(self.root, text="Coleta", font=("Calibri", 11, "bold")).pack()
+        tk.Button(self.root, text="PESQUISA NPS", command=self.abrir_pesquisa, bg="#4CAF50", fg="white",
+                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+
+        tk.Frame(self.root, height=2, bg="#ddd", width=350).pack(pady=10)
+
+        # --- Gestão ---
+        tk.Label(self.root, text="Gestão", font=("Calibri", 11, "bold")).pack()
+
+        filtro_frame = tk.Frame(self.root)
+        filtro_frame.pack(pady=5)
+        tk.Label(filtro_frame, text="Evento: ").grid(row=0, column=0)
+        self.combo_evento_dashboard = ttk.Combobox(
+            filtro_frame, state="readonly", width=35,
+            postcommand=self._atualizar_eventos_dashboard)
+        self.combo_evento_dashboard.grid(row=0, column=1)
+        self.combo_evento_dashboard.set(TODOS_EVENTOS)
+
+        tk.Button(self.root, text="DASHBOARD NPS", command=self.ver_dashboard_click, bg="#2196F3", fg="white",
+                  font=("Calibri", 10, "bold"), width=30).pack(pady=5)
+
+        # --- Desenvolvimento (só com python main.py --dev) ---
+        self.var_incluir_testes = tk.BooleanVar(value=False)
+        if self.modo_dev:
+            tk.Frame(self.root, height=2, bg="#ddd", width=350).pack(pady=10)
+            tk.Button(self.root, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#9E9E9E",
+                      fg="white", width=30).pack(pady=5)
+            tk.Checkbutton(self.root, text="Incluir dados de teste no dashboard",
+                           variable=self.var_incluir_testes).pack()
+
+    def _atualizar_eventos_dashboard(self):
+        'Extensão II: busca os eventos no banco sempre que a caixa é aberta.'
+        eventos = self.repo.listar_eventos(
+            incluir_testes=self.var_incluir_testes.get())
+        self.combo_evento_dashboard['values'] = [TODOS_EVENTOS] + eventos
+
+    # =========================================================
+    # Pesquisa NPS (formulário da Extensão I, agora em janela própria)
+    # =========================================================
+    def abrir_pesquisa(self):
+        'Abre o formulário da pesquisa NPS em uma janela própria.'
+        janela = tk.Toplevel(self.root)
+        janela.title("Pesquisa NPS - ONG IBIS - Esporte é Vida")
+        janela.geometry("600x480")
+        self.janela_pesquisa = janela
+
         'Título'
-        tk.Label(self.root, text="Pesquisa NPS - ONG IBIS - Esporte é Vida",
+        tk.Label(janela, text="Pesquisa NPS - ONG IBIS - Esporte é Vida",
                  font=("Calibri", 16, "bold")).pack(pady=15)
 
-        frame = tk.Frame(self.root)
+        frame = tk.Frame(janela)
         frame.pack(pady=5, padx=10)
 
         # --- Campos do formulário ---
@@ -31,8 +89,6 @@ class SistemaONGApp:
             "Calibri", 10, "bold")).grid(row=0, column=0, sticky="e", pady=5)
         self.entry_evento = tk.Entry(frame, width=33)
         self.entry_evento.grid(row=0, column=1, pady=5)
-        # Valor Padrão para facilitar
-        self.entry_evento.insert(0, "Futebol de Rua")
 
         '2. Faixa Etária'
         tk.Label(frame, text="Faixa Etária: ", font=("Calibri", 10, "bold")).grid(
@@ -75,32 +131,12 @@ class SistemaONGApp:
         self.entry_nps = tk.Entry(frame, width=33)
         self.entry_nps.grid(row=6, column=1, pady=5)
 
-        # --- Botões ---
-        tk.Button(self.root, text="Salvar Pesquisa", command=self.salvar_click, bg="#4CAF50", fg="white",
+        # --- Botão ---
+        tk.Button(janela, text="Salvar Pesquisa", command=self.salvar_click, bg="#4CAF50", fg="white",
                   font=("Calibri", 10, "bold"), width=25).pack(pady=15)
 
-        tk.Frame(self.root, height=2, bg="#ddd", width=500).pack(pady=10)
-
-        tk.Label(self.root, text="Área de Gestão", fg="grey").pack()
-
-        btn_frame = tk.Frame(self.root)
-        btn_frame.pack(pady=5)
-
-        # Extensão II: botões de visualização e geração de dados fake
-        tk.Button(btn_frame, text="VISUALIZAR DASHBOARD", command=self.ver_dashboard_click, bg="#2196F3", fg="white",
-                  width=20).grid(row=0, column=0, padx=5)
-
-        # Extensão II: controles de teste só aparecem no modo desenvolvedor
-        self.var_incluir_testes = tk.BooleanVar(value=False)
-        if self.modo_dev:
-            tk.Button(btn_frame, text="[DEV] Gerar dados fake", command=self.gerar_dados_fake, bg="#9E9E9E", fg="white",
-                      width=20).grid(row=0, column=1, padx=5)
-            tk.Checkbutton(btn_frame, text="Incluir dados de teste no dashboard",
-                           variable=self.var_incluir_testes).grid(row=1, column=0, columnspan=2, pady=5)
-
     def limpar_campos(self):
-        'Limpa os campos do formulário.'
-        self.entry_evento.delete(0, tk.END)
+        'Limpa os campos do formulário (o nome do evento continua, para a próxima resposta).'
         self.combo_faixa.set('')
         self.combo_bairro.set('')
         self.combo_atividade.set('')
@@ -139,31 +175,34 @@ class SistemaONGApp:
             )
             'Persistência'
             self.repo.salvar(nova_pesquisa)
-            messagebox.showinfo("Sucesso", "Pesquisa salva com sucesso!")
+            messagebox.showinfo(
+                "Sucesso", "Pesquisa salva com sucesso!", parent=self.janela_pesquisa)
             self.limpar_campos()
 
         except ValueError as e:
             'Exibe mensagem de erro para o usuário.'
             messagebox.showerror(
-                "Erro", f"Ocorreu um erro ao salvar a pesquisa: {str(e)}")
+                "Erro", f"Ocorreu um erro ao salvar a pesquisa: {str(e)}", parent=self.janela_pesquisa)
 
+    # =========================================================
+    # Dashboard NPS
+    # =========================================================
     def ver_dashboard_click(self):
-        'Evento do botão Visualizar Dashboard.'
-        df = self.repo.buscar_todos(
-            incluir_testes=self.var_incluir_testes.get())
+        # Extensão II: filtra pelo evento escolhido na tela inicial
+        evento = self.combo_evento_dashboard.get()
+        filtro_evento = None if evento == TODOS_EVENTOS else evento
+
+        df = self.repo.buscar_todos(incluir_testes=self.var_incluir_testes.get(),
+                                    nome_evento=filtro_evento)
         if df.empty:
             messagebox.showwarning("Vazio", "Nenhum dado cadastrado ainda!")
             return
 
-        nome_evento_atual = self.entry_evento.get()
-        if not nome_evento_atual:
-            nome_evento_atual = "Geral"
-
         # Aumentamos o tamanho da janela para caber tudo
         plt.figure(
             num="Painel de Gráficos - ONG IBIS - Esporte é Vida", figsize=(16, 9))
-        plt.suptitle("Dashboard Estratégico: Evento " +
-                     nome_evento_atual, fontsize=18, weight='bold')
+        plt.suptitle(f"Dashboard Estratégico: {evento} ({len(df)} respostas)",
+                     fontsize=18, weight='bold')
 
         # Ajuste de espaçamento entre os gráficos
         plt.subplots_adjust(hspace=0.5, wspace=0.3)
@@ -211,7 +250,7 @@ class SistemaONGApp:
         ax1.tick_params(axis='x', rotation=45)
         ax1.bar_label(ax1.containers[0], label_type='center', padding=2)
 
-        # Gráfico 5: Frequência (Barras) - NOVO
+        # Gráfico 5: Frequência (Barras)
         ax2 = plt.subplot(2, 3, 5)
         df['frequencia'].value_counts().plot(kind='bar', color='#78dc78')
         ax2.set_title('5. Fidelidade do Público')
@@ -220,7 +259,7 @@ class SistemaONGApp:
         ax2.tick_params(axis='x', rotation=45)
         ax2.bar_label(ax2.containers[0], label_type='center', padding=2)
 
-        # Gráfico 6: NPS (Barras) - NOVO
+        # Gráfico 6: NPS (Barras)
         ax3 = plt.subplot(2, 3, 6)
         df['nota_nps'].value_counts().sort_index().plot(
             kind='bar', color='#ff9999')
@@ -232,11 +271,12 @@ class SistemaONGApp:
 
         plt.show()
 
+    # =========================================================
+    # Desenvolvimento (só aparece com --dev)
+    # =========================================================
     def gerar_dados_fake(self):
-        'Gera dados fake para testes.'
-        evento_txt = self.entry_evento.get()
-        if not evento_txt:
-            evento_txt = "Evento Teste Automático"
+        'Gera dados fake para testes (marcados como teste).'
+        evento_txt = "Evento Teste Automático"
 
         for _ in range(50):
             pesquisa_fake = Pesquisa(
@@ -256,4 +296,4 @@ class SistemaONGApp:
             self.repo.salvar(pesquisa_fake)
 
         messagebox.showinfo(
-            "DEV Mode", f"50 pesquisas fake foram geradas com sucesso para o evento : {evento_txt}!")
+            "DEV Mode", f"50 pesquisas fake foram geradas para o evento: {evento_txt}!")
