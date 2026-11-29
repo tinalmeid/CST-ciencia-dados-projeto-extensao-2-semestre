@@ -9,6 +9,17 @@ from src.ui.comparador_window import JanelaComparador
 # Extensão II: opção da caixa de eventos que mostra todos juntos
 TODOS_EVENTOS = "Todos os eventos"
 
+# Extensão II: cores do dashboard na identidade visual da ONG
+# Tons de verde do mais escuro ao mais claro (degraus testados para serem distinguíveis)
+TONS_VERDE = ["#0D3B12", "#2E7D32", "#66BB6A", "#B9E0BB"]
+# Tons de cinza para o que é ruim (pedidos de melhoria e notas de detratores)
+TONS_CINZA = ["#616161", "#9E9E9E", "#D0D0D0"]
+CORES_ESCURAS = {"#0D3B12", "#2E7D32", "#616161"}  # recebem texto branco
+
+ORDEM_FAIXA = ["Até 12 anos", "13 a 17 anos", "18 a 25 anos", "Acima de 25 anos"]
+ORDEM_FREQUENCIA = ["Venho em todos", "Venho às vezes", "Primeira vez"]
+RESPOSTA_POSITIVA = "Nada, está tudo ótimo"
+
 
 class SistemaONGApp:
     def __init__(self, root, repository, modo_dev=False, repositorio_orcamentos=None):
@@ -221,78 +232,86 @@ class SistemaONGApp:
             messagebox.showwarning("Vazio", "Nenhum dado cadastrado ainda!")
             return
 
-        # Aumentamos o tamanho da janela para caber tudo
         plt.figure(
             num="Painel de Gráficos - ONG IBIS - Esporte é Vida", figsize=(16, 9))
         plt.suptitle(f"Dashboard Estratégico: {evento} ({len(df)} respostas)",
-                     fontsize=18, weight='bold')
-
-        # Ajuste de espaçamento entre os gráficos
+                     fontsize=18, weight='bold', color="#1B5E20")
         plt.subplots_adjust(hspace=0.5, wspace=0.3)
 
-        # --- SUPERIOR ---
+        # --- SUPERIOR: pizzas ---
 
-        # Gráfico 1: Faixa Etária (Pizza)
-        plt.subplot(2, 3, 1)
-        df['faixa_etaria'].value_counts().plot(kind='pie', autopct='%1.1f%%', colors=[
-            '#66b3ff', '#78dc78', '#ff9999', '#cccccc'])
-        plt.title('1. Perfil Etário')
-        plt.ylabel('')
+        # Gráfico 1: Faixa Etária, da criança ao adulto (verde escuro -> claro)
+        faixas = df['faixa_etaria'].value_counts().reindex(ORDEM_FAIXA).dropna()
+        self._pizza(plt.subplot(2, 3, 1), faixas, TONS_VERDE, '1. Perfil Etário')
 
-        # Gráfico 2: Origem (Pizza)
-        plt.subplot(2, 3, 2)
-        mapa_bairro = {
-            1: 'Mora no Bairro',
-            0: 'Não Mora no Bairro',
-            'Sim': 'Mora no Bairro',
-            'Não': 'Não Mora no Bairro'
-        }
-        nomes_bairro = df['mora_no_bairro'].map(
-            mapa_bairro).fillna('Desconhecido')
-        nomes_bairro.value_counts().plot(kind='pie', autopct='%1.1f%%',
-                                         colors=['#66b3ff', "#78dc78"])
-        plt.title('2. Origem do Público')
-        plt.ylabel('')
+        # Gráfico 2: Origem do Público
+        origem = df['mora_no_bairro'].map({1: 'Mora no Bairro', 0: 'Não Mora no Bairro'}).value_counts()
+        origem = origem.reindex(['Mora no Bairro', 'Não Mora no Bairro']).dropna()
+        self._pizza(plt.subplot(2, 3, 2), origem, [TONS_VERDE[1], TONS_VERDE[3]], '2. Origem do Público')
 
-        # Gráfico 3: Melhorias (Pizza)
-        plt.subplot(2, 3, 3)
-        df['melhoria_sugerida'].value_counts().plot(kind='pie', autopct='%1.1f%%', colors=[
-            '#66b3ff', '#78dc78', '#ff9999', '#cccccc'])
-        plt.title('3. O que melhorar?')
-        plt.ylabel('')
+        # Gráfico 3: O que melhorar? "Nada, está tudo ótimo" em verde; pedidos de melhoria em cinza
+        melhorias = df['melhoria_sugerida'].value_counts()
+        pedidos = melhorias.drop(RESPOSTA_POSITIVA, errors='ignore')
+        if RESPOSTA_POSITIVA in melhorias:
+            melhorias = melhorias.reindex([RESPOSTA_POSITIVA] + list(pedidos.index))
+            cores = [TONS_VERDE[1]] + TONS_CINZA[:len(pedidos)]
+        else:
+            cores = TONS_CINZA[:len(pedidos)]
+        self._pizza(plt.subplot(2, 3, 3), melhorias, cores, '3. O que melhorar?')
 
-        # --- INFERIOR ---
+        # --- INFERIOR: barras ---
 
-        # Gráfico 4: Atividades (Barras)
-        ax1 = plt.subplot(2, 3, 4)
-        df['atividade_favorita'].value_counts().plot(
-            kind='bar', color='#66b3ff')
-        ax1.set_title('4. Atividades Favoritas')
-        ax1.set_xlabel('')
-        ax1.grid(axis='y', alpha=0.3)
-        ax1.tick_params(axis='x', rotation=45)
-        ax1.bar_label(ax1.containers[0], label_type='center', padding=2)
+        # Gráfico 4: Atividades, da mais escolhida (verde escuro) para a menos escolhida
+        atividades = df['atividade_favorita'].value_counts()
+        self._barras(plt.subplot(2, 3, 4), atividades, TONS_VERDE[:len(atividades)],
+                     '4. Atividades Favoritas', rotacao=45)
 
-        # Gráfico 5: Frequência (Barras)
-        ax2 = plt.subplot(2, 3, 5)
-        df['frequencia'].value_counts().plot(kind='bar', color='#78dc78')
-        ax2.set_title('5. Fidelidade do Público')
-        ax2.set_xlabel('')
-        ax2.grid(axis='y', alpha=0.3)
-        ax2.tick_params(axis='x', rotation=45)
-        ax2.bar_label(ax2.containers[0], label_type='center', padding=2)
+        # Gráfico 5: Fidelidade, de quem vem sempre (escuro) para a primeira vez (claro)
+        frequencia = df['frequencia'].value_counts().reindex(ORDEM_FREQUENCIA).dropna()
+        self._barras(plt.subplot(2, 3, 5), frequencia, [TONS_VERDE[0], TONS_VERDE[1], TONS_VERDE[2]],
+                     '5. Fidelidade do Público', rotacao=45)
 
-        # Gráfico 6: NPS (Barras)
-        ax3 = plt.subplot(2, 3, 6)
-        df['nota_nps'].value_counts().sort_index().plot(
-            kind='bar', color='#ff9999')
-        ax3.set_title('6. Distribuição NPS (Satisfação)')
-        ax3.set_xlabel('Nota (0-10)')
-        ax3.grid(axis='y', alpha=0.3)
-        ax3.tick_params(axis='x', rotation=0)
-        ax3.bar_label(ax3.containers[0], label_type='center', padding=2)
+        # Gráfico 6: NPS. Notas 10 a 7 em verde (escuro -> claro); 0 a 6 (detratores) em cinza
+        notas = df['nota_nps'].value_counts().sort_index()
+        cores_nps = [self._cor_nota(int(nota)) for nota in notas.index]
+        eixo_nps = plt.subplot(2, 3, 6)
+        self._barras(eixo_nps, notas, cores_nps, '6. Distribuição NPS (Satisfação)', rotacao=0)
+        eixo_nps.set_xlabel('Nota (0-10)')
 
         plt.show()
+
+    @staticmethod
+    def _cor_nota(nota):
+        'Nota 10 = verde mais escuro ... nota 7 = verde mais claro; 0 a 6 = cinza (detratores).'
+        if nota >= 7:
+            return TONS_VERDE[10 - nota]
+        return TONS_CINZA[1]
+
+    @staticmethod
+    def _pizza(eixo, valores, cores, titulo):
+        'Pizza com borda branca entre as fatias e texto legível sobre cada tom.'
+        _, _, percentuais = eixo.pie(valores.values, labels=valores.index, colors=cores,
+                                     autopct='%1.1f%%', startangle=90, counterclock=False,
+                                     wedgeprops={"edgecolor": "white", "linewidth": 2})
+        for texto, cor in zip(percentuais, cores):
+            texto.set_color("white" if cor in CORES_ESCURAS else "#1B1B1B")
+        eixo.set_title(titulo)
+
+    @staticmethod
+    def _barras(eixo, valores, cores, titulo, rotacao):
+        'Barras com os tons escolhidos, grade discreta e o valor dentro de cada barra.'
+        barras = eixo.bar([str(i) for i in valores.index], valores.values, color=cores,
+                          edgecolor="white", linewidth=2)
+        eixo.set_title(titulo)
+        eixo.grid(axis='y', alpha=0.3)
+        eixo.set_axisbelow(True)
+        eixo.tick_params(axis='x', rotation=rotacao)
+        for lado in ("top", "right"):
+            eixo.spines[lado].set_visible(False)
+        rotulos = eixo.bar_label(barras, label_type='center')
+        for rotulo, cor in zip(rotulos, cores):
+            rotulo.set_color("white" if cor in CORES_ESCURAS else "#1B1B1B")
+
 
     # =========================================================
     # Desenvolvimento (só aparece com --dev)
