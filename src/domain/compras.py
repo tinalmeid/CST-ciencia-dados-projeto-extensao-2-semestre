@@ -1,3 +1,4 @@
+'''Extensão II: regras de compra da ONG (previsão de demanda e comparação de orçamentos).'''
 import math
 from dataclasses import dataclass, field
 from typing import Dict, List
@@ -26,6 +27,11 @@ CONSUMO_REFERENCIA = {
     "Bola de futebol (unidade)": 2,
     "Colete esportivo (unidade)": 14,
 }
+
+# Farol da decisão de compra
+FAROL_VERDE = "verde"        # melhor opção
+FAROL_LARANJA = "laranja"    # atende o prazo, mas é mais caro
+FAROL_VERMELHO = "vermelho"  # não entrega a tempo para o evento
 
 # Materiais reutilizáveis: a quantidade não muda com o tamanho do público.
 ITENS_REUTILIZAVEIS = {
@@ -59,6 +65,8 @@ class ResultadoComparacao:
     custo_total: float
     atende_prazo: bool
     observacoes: List[str] = field(default_factory=list)
+    farol: str = ""
+    diferenca_melhor: float = 0.0  # quanto custa a mais que a melhor opção
 
 
 def comparar_orcamentos(orcamentos: List[Orcamento], quantidade: int,
@@ -111,22 +119,44 @@ def comparar_orcamentos(orcamentos: List[Orcamento], quantidade: int,
 
     # Ordena: primeiro quem atende o prazo, depois pelo menor custo total
     resultados.sort(key=lambda r: (not r.atende_prazo, r.custo_total))
+    _aplicar_farol(resultados)
     return resultados
+
+
+def _aplicar_farol(resultados: List[ResultadoComparacao]):
+    'Marca o farol de cada opção (a lista já está ordenada da melhor para a pior).'
+    for posicao, resultado in enumerate(resultados):
+        if not resultado.atende_prazo:
+            resultado.farol = FAROL_VERMELHO
+        elif posicao == 0:
+            resultado.farol = FAROL_VERDE
+        else:
+            resultado.farol = FAROL_LARANJA
+            resultado.diferenca_melhor = round(
+                resultado.custo_total - resultados[0].custo_total, 2)
+
+
+def comparar_todos_itens(orcamentos_por_item: Dict[str, List[Orcamento]], publico_esperado: int,
+                         dias_ate_evento: int, retirar: bool = True) -> Dict[str, List[ResultadoComparacao]]:
+    '''Compara todas as opções de cada item com consumo de referência.
+    Itens sem orçamento cadastrado ficam com a lista vazia (no farol: cinza, "não se aplica").'''
+    comparacoes = {}
+    for item in CONSUMO_REFERENCIA:
+        orcamentos = orcamentos_por_item.get(item, [])
+        if not orcamentos:
+            comparacoes[item] = []
+            continue
+
+        quantidade = prever_quantidade(item, publico_esperado)
+        comparacoes[item] = comparar_orcamentos(
+            orcamentos, quantidade, dias_ate_evento, retirar)
+    return comparacoes
 
 
 def montar_plano_compras(orcamentos_por_item: Dict[str, List[Orcamento]], publico_esperado: int,
                          dias_ate_evento: int, retirar: bool = True) -> List[ResultadoComparacao]:
-    '''Monta o plano de compras de um evento: para cada item com consumo de referência
-    e com orçamentos cadastrados, prevê a quantidade e escolhe a melhor opção.
+    '''Monta o plano de compras de um evento: a melhor opção de cada item.
     Itens sem orçamento ficam de fora. O total do plano é a soma dos custos.'''
-    plano = []
-    for item in CONSUMO_REFERENCIA:
-        orcamentos = orcamentos_por_item.get(item, [])
-        if not orcamentos:
-            continue
-
-        quantidade = prever_quantidade(item, publico_esperado)
-        resultados = comparar_orcamentos(
-            orcamentos, quantidade, dias_ate_evento, retirar)
-        plano.append(resultados[0])
-    return plano
+    comparacoes = comparar_todos_itens(
+        orcamentos_por_item, publico_esperado, dias_ate_evento, retirar)
+    return [resultados[0] for resultados in comparacoes.values() if resultados]

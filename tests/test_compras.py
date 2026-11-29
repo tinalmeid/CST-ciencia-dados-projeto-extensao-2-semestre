@@ -1,6 +1,7 @@
 import unittest
 
-from src.domain.compras import comparar_orcamentos, montar_plano_compras, prever_quantidade
+from src.domain.compras import (FAROL_LARANJA, FAROL_VERDE, FAROL_VERMELHO, comparar_orcamentos,
+                                comparar_todos_itens, montar_plano_compras, prever_quantidade)
 from src.domain.entities import Orcamento
 
 
@@ -155,3 +156,50 @@ class TestPlanoCompras(unittest.TestCase):
     def test_plano_sem_orcamentos_fica_vazio(self):
         self.assertEqual(montar_plano_compras(
             {}, publico_esperado=55, dias_ate_evento=14), [])
+
+
+class TestFarol(unittest.TestCase):
+    'Extensão II: farol da decisão de compra (verde, laranja e vermelho).'
+
+    def setUp(self):
+        self.orcamentos = [
+            Orcamento(fornecedor="Curiango Lanches", item="Pastel (unidade)", preco_unitario=7.50,
+                      frete=15.00, prazo_entrega_dias=1, quantidade_minima=15),
+            Orcamento(fornecedor="Padaria Timirim", item="Pastel (unidade)", preco_unitario=7.00,
+                      frete=10.00, prazo_entrega_dias=1, quantidade_minima=15),
+            Orcamento(fornecedor="Estação do Pão", item="Pastel (unidade)", preco_unitario=8.00,
+                      frete=0.00, prazo_entrega_dias=2),
+        ]
+
+    def test_melhor_verde_e_demais_laranja_com_diferenca(self):
+        'Timirim verde; Curiango +R$ 20 e Estação +R$ 40 em laranja.'
+        resultado = comparar_orcamentos(
+            self.orcamentos, quantidade=40, dias_ate_evento=14)
+
+        self.assertEqual([r.farol for r in resultado], [
+                         FAROL_VERDE, FAROL_LARANJA, FAROL_LARANJA])
+        self.assertEqual([r.diferenca_melhor for r in resultado], [
+                         0.0, 20.00, 40.00])
+
+    def test_fora_do_prazo_fica_vermelho(self):
+        'Com 1 dia até o evento, a Estação (2 dias) fica vermelha.'
+        resultado = comparar_orcamentos(
+            self.orcamentos, quantidade=40, dias_ate_evento=1)
+
+        self.assertEqual(resultado[-1].orcamento.fornecedor, "Estação do Pão")
+        self.assertEqual(resultado[-1].farol, FAROL_VERMELHO)
+
+    def test_ninguem_atende_o_prazo(self):
+        'Se ninguém entrega a tempo, não há verde: todos ficam vermelhos.'
+        resultado = comparar_orcamentos(
+            self.orcamentos, quantidade=40, dias_ate_evento=0)
+
+        self.assertTrue(all(r.farol == FAROL_VERMELHO for r in resultado))
+
+    def test_comparar_todos_itens_mostra_itens_sem_orcamento(self):
+        'Itens do consumo de referência sem orçamento aparecem com lista vazia.'
+        comparacoes = comparar_todos_itens({"Pastel (unidade)": self.orcamentos},
+                                           publico_esperado=55, dias_ate_evento=14)
+
+        self.assertEqual(len(comparacoes["Pastel (unidade)"]), 3)
+        self.assertEqual(comparacoes["Bolo (fatia)"], [])
